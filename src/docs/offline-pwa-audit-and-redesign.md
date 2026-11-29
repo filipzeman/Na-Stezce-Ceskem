@@ -2,6 +2,8 @@
 
 Audit date: 18 August 2026. This document describes the repository's actual implementation, distinguishes it from the older `offline-pwa.md` proposal, and recommends a replacement design. It does not make application changes.
 
+The findings below describe the original baseline. See the [implementation checklist](./offline-pwa-implementation-checklist.md) for the current branch and the remaining Preview checks.
+
 ## Executive summary
 
 The project has the basic PWA pieces—a manifest and a hand-written service worker—but its offline behaviour is not reliable enough to promise users a complete itinerary and every point detail page:

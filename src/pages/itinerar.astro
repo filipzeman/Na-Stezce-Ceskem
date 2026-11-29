@@ -3,7 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { getSupabase } from "../lib/supabase.ts";
 import PointCard from "../components/PointCard.astro";
 
-import { groupPointsByLocation } from "../utils/groupPoints";
+import { getItineraryPoints, itineraryFilters as filters } from "../utils/itinerary";
 import type { Point } from "../types/point";
 import Icon from "../components/Icon.astro";
 
@@ -29,30 +29,8 @@ if (!points.length) {
   console.log(`Načteno ${points.length} bodů z databáze.`);
 }
 
-const sortedPoints = [...points].sort((a, b) => a.km - b.km);
-
-const groupedPoints = groupPointsByLocation(sortedPoints);
-groupedPoints.sort((a, b) => a.km - b.km);
-
 const filter = Astro.url.searchParams.get("filtr");
-const showGroupedPoints = !filter || filter === "vse";
-
-const filteredPoints = sortedPoints.filter((point) => {
-  if (!filter || filter === "vse") return true;
-  return point.category === filter;
-});
-
-const pointsToRender = showGroupedPoints ? groupedPoints : filteredPoints;
-
-const filters = [
-  { key: "vse", label: "Vše", icon: "LayoutGrid" },
-  { key: "ubytovani", label: "Ubytování", icon: "Bed" },
-  { key: "obcerstveni", label: "Občerstvení", icon: "Utensils" },
-  { key: "navigace", label: "Navigace", icon: "Signpost" },
-  { key: "doprava", label: "Doprava", icon: "BusFront" },
-  { key: "turisticke_cile", label: "Cíle", icon: "MapPin" },
-  { key: "ostatni", label: "Ostatní", icon: "Info" },
-];
+const pointsToRender = getItineraryPoints(points, filter);
 ---
 
 <BaseLayout title="Itinerář | Orlické hory">
@@ -99,28 +77,9 @@ const filters = [
         ))
       }
     </div>
-    <div id="offline-itinerary-root"></div>
   </section>
 </BaseLayout>
 <script>
-  // Only installed-PWA visits can ever have a downloaded guide, so only they pay
-  // for React - regular online browser visits never fetch it at all.
-  const isStandalonePwa = () =>
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (window.navigator as { standalone?: boolean }).standalone === true;
-
-  if (isStandalonePwa()) {
-    Promise.all([
-      import("react-dom/client"),
-      import("react"),
-      import("../components/OfflineItineraryList.tsx"),
-    ]).then(([{ createRoot }, React, { default: OfflineItineraryList }]) => {
-      const mountEl = document.getElementById("offline-itinerary-root");
-      if (mountEl) {
-        createRoot(mountEl).render(React.createElement(OfflineItineraryList));
-      }
-    });
-  }
   const initLocationButton = () => {
     const locationBtn = document.getElementById("location-btn");
     const status = document.getElementById("locate-status");
@@ -449,25 +408,6 @@ const filters = [
     font-weight: 600;
     text-decoration: none;
     color: inherit;
-  }
-
-  :global(.offline-guide-badges) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-
-  :global(.offline-guide-pill) {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.2rem 0.45rem;
-    border-radius: 999px;
-    background: rgba(15, 23, 42, 0.06);
-    color: rgba(15, 23, 42, 0.74);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
   }
 
   :global(.item.active) {

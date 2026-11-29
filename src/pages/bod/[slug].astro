@@ -1,7 +1,8 @@
 ---
 import { getSupabase } from "../../lib/supabase";
-import { marked } from "marked";
-import { slugify } from "../../utils/slugify";
+import { resolvePointRoute } from "../../utils/getPointsSlug";
+import { getDetailSections } from "../../utils/itinerary";
+import type { Point } from "../../types/point";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import DetailHeader from "../../components/detail/DetailHeader.astro";
 import DetailSection from "../../components/detail/DetailSection.astro";
@@ -54,42 +55,11 @@ const { slug } = Astro.params;
 // 2. fetch ALL points (simple & fast enough)
 const { data } = await supabase.from("points").select("*");
 
-const points = safeArray(data as Array<any>);
-
-const normalize = (v: string | undefined) => slugify(v ?? "");
-
-const pointIdMatch = slug?.match(/^(\d+)/);
-
-let locationPoints = [];
-
-if (pointIdMatch) {
-  // standalone point
-
-  const pointId = `pt_${pointIdMatch[1]}`;
-
-  const point = points.find((p) => p.id === pointId);
-
-  locationPoints = point ? [point] : [];
-} else {
-  // grouped location
-
-  locationPoints = points.filter(
-    (p) => p.location_id && normalize(p.location_id) === normalize(slug)
-  );
-}
-
-// console.log(
-//   locationPoints.map((p) => ({
-//     id: p.id,
-
-//     point_name: p.point_name,
-
-//     location_id: p.location_id,
-//   }))
-// );
+const points = safeArray(data as Point[]);
+const routePoints = resolvePointRoute(points, slug);
 
 // 5. Fetch details for all points at this location
-const pointIds = locationPoints.map((p) => p.id);
+const pointIds = routePoints.map((p) => p.id);
 
 const { data: detailsData, error: detailsError } = await supabase
   .from("point_details")
@@ -104,7 +74,7 @@ if (detailsError) {
 const detailsByPointId = new Map((detailsData ?? []).map((details) => [details.point_id, details]));
 
 // Combine points with their details
-locationPoints = locationPoints.map((point) => {
+const locationPoints = routePoints.map((point) => {
   const details = detailsByPointId.get(point.id);
 
   return {
@@ -134,25 +104,7 @@ console.log("Image URLs:", imageUrls.length);
 // 5. get location info
 const location = locationPoints[0] ?? null;
 
-// 6. group by category
-
-const grouped: Record<string, typeof locationPoints> = {
-  ubytovani: locationPoints.filter((p) => p.category === "ubytovani"),
-  obcerstveni: locationPoints.filter((p) => p.category === "obcerstveni"),
-  doprava: locationPoints.filter((p) => p.category === "doprava"),
-  navigace: locationPoints.filter((p) => p.category === "navigace"),
-  turisticke_cile: locationPoints.filter((p) => p.category === "turisticke_cile"),
-  ostatni: locationPoints.filter((p) => p.category === "ostatni"),
-};
-// 7. order of sections
-const sections = [
-  { key: "ubytovani", title: "Ubytování" },
-  { key: "obcerstveni", title: "Občerstvení" },
-  { key: "navigace", title: "Navigace" },
-  { key: "doprava", title: "Doprava" },
-  { key: "turisticke_cile", title: "Turistické cíle" },
-  { key: "ostatni", title: "Ostatní" },
-];
+const sections = getDetailSections(locationPoints);
 ---
 
 <BaseLayout title={`${location?.location_name || location?.point_name} | Orlické hory`}>
@@ -163,164 +115,16 @@ const sections = [
           <DetailHeader location={location} services={locationPoints} />
           <DetailGallery images={imageUrls} />
 
-          {sections.map(
-            (section) =>
-              grouped[section.key]?.length > 0 && (
-                <DetailSection title={section.title}>
-                  {grouped[section.key].map((service) => (
-                    <ServiceCard service={service} point={location} />
-                  ))}
-                </DetailSection>
-              )
-          )}
+          {sections.map((section) => (
+            <DetailSection title={section.title}>
+              {section.points.map((service) => <ServiceCard service={service} point={location} />)}
+            </DetailSection>
+          ))}
         </>
       )
     }
   </main>
 </BaseLayout>
-<script>
-  import {
-    getOfflineGuideRuntimeState,
-    getGuideRoutePoints,
-    normalizeGuideSlug,
-  } from "../../lib/offlineGuide.ts";
-
-  function renderOfflineDetail() {
-    const slug = normalizeGuideSlug(window.location.pathname.replace(/^\/bod\//, ""));
-    const main = document.querySelector("main.container");
-
-    if (!main) return;
-
-    getOfflineGuideRuntimeState().then((state) => {
-      const guide = state.guide;
-      if (!guide || !slug || !state.shouldUseOfflineFallback) {
-        main.innerHTML = `
-          <section class="offline-empty-state">
-            <div class="offline-empty-card">
-              <p class="eyebrow">Offline průvodce</p>
-              <h1>Stáhnutý obsah není k dispozici</h1>
-              <p>Nejdříve si stáhněte průvodce pro tuto aplikaci, aby se zde zobrazily informace i bez internetu.</p>
-              <a href="/" class="back-link">Zpět na úvod</a>
-            </div>
-          </section>
-        `;
-        return;
-      }
-
-      const points = getGuideRoutePoints(guide, slug);
-      if (!points.length) {
-        main.innerHTML = `
-          <section class="offline-empty-state">
-            <div class="offline-empty-card">
-              <p class="eyebrow">Offline průvodce</p>
-              <h1>Detail neexistuje v stažené verzi</h1>
-              <p>Pro tento bod není k dispozici offline data. Zkuste otevřít stránku online nebo stáhnout nový průvodce.</p>
-              <a href="/itinerar" class="back-link">Zobrazit itinerář</a>
-            </div>
-          </section>
-        `;
-        return;
-      }
-
-      const location = points[0];
-      const title = location.location_name || location.point_name;
-      const km = location.km ?? "";
-      const grouped = {
-        ubytovani: points.filter((p) => p.category === "ubytovani"),
-        obcerstveni: points.filter((p) => p.category === "obcerstveni"),
-        doprava: points.filter((p) => p.category === "doprava"),
-        navigace: points.filter((p) => p.category === "navigace"),
-        turisticke_cile: points.filter((p) => p.category === "turisticke_cile"),
-        ostatni: points.filter((p) => p.category === "ostatni"),
-      };
-
-      const sections = [
-        { key: "ubytovani", title: "Ubytování" },
-        { key: "obcerstveni", title: "Občerstvení" },
-        { key: "navigace", title: "Navigace" },
-        { key: "doprava", title: "Doprava" },
-        { key: "turisticke_cile", title: "Turistické cíle" },
-        { key: "ostatni", title: "Ostatní" },
-      ];
-
-      const sectionMarkup = sections
-        .filter((section) => grouped[section.key as keyof typeof grouped]?.length)
-        .map((section) => {
-          const cards = grouped[section.key as keyof typeof grouped]
-            .map((service) => {
-              const notes =
-                (service.note ?? "")
-                  .split("-")
-                  .map((entry: string) => entry.replace(/^-\s?/, "").trim())
-                  .filter(Boolean) ?? [];
-
-              const contactItems = [
-                service.phone
-                  ? `<a class="service-info" href="tel:${service.phone}"><span>${service.phone}</span></a>`
-                  : "",
-                service.website
-                  ? `<a class="service-info" href="${service.website}" target="_blank" rel="noreferrer"><span>${service.website}</span></a>`
-                  : "",
-                service.opening_info
-                  ? `<div class="service-info"><span>${service.opening_info}</span></div>`
-                  : "",
-              ]
-                .filter(Boolean)
-                .join("");
-
-              const notesMarkup = notes.length
-                ? `<ul class="notes">${notes.map((note: string) => `<li>${note}</li>`).join("")}</ul>`
-                : "";
-
-              return `
-                <div class="card">
-                  <div class="title">${service.point_name}</div>
-                  <div class="info">${contactItems}</div>
-                  ${notesMarkup}
-                </div>
-              `;
-            })
-            .join("");
-
-          return `
-            <section class="section">
-              <h2>${section.title}</h2>
-              <div class="content">${cards}</div>
-            </section>
-          `;
-        })
-        .join("");
-
-      const summary = [
-        grouped.ubytovani.length ? "Ubytování" : "",
-        grouped.obcerstveni.length ? "Občerstvení" : "",
-        grouped.doprava.length ? "Doprava" : "",
-        grouped.navigace.length ? "Navigace" : "",
-        grouped.turisticke_cile.length ? "Turistické cíle" : "",
-        grouped.ostatni.length ? "Ostatní" : "",
-      ]
-        .filter(Boolean)
-        .join(" · ");
-
-      main.innerHTML = `
-        <header class="header">
-          <div class="location-info">
-            <h1>${title} <span> | ${km} km</span></h1>
-          </div>
-          <div class="summary">${summary || "Offline data"}</div>
-        </header>
-        ${sectionMarkup}
-      `;
-    });
-  }
-
-  window.addEventListener("DOMContentLoaded", async () => {
-    const state = await getOfflineGuideRuntimeState();
-    if (state.shouldUseOfflineFallback && state.pwaInstalled) {
-      renderOfflineDetail();
-    }
-  });
-</script>
 
 <style>
   .offline-empty-state {

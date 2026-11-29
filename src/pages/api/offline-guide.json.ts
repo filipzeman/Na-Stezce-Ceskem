@@ -1,63 +1,61 @@
+﻿import { createHash } from "node:crypto";
 import { getSupabase } from "../../lib/supabase";
 import { getPointSlug } from "../../utils/getPointsSlug";
-import type { Point } from "../../types/point";
+import type { OfflineGuidePayload } from "../../lib/offlineGuide";
+import type { ItineraryPoint } from "../../types/point";
 import type { PointDetails } from "../../types/pointDetails";
 
-export interface OfflineGuidePayload {
-  version: string;
-  generatedAt: string;
-  points: Point[];
-  detailsByPointId: Record<string, PointDetails>;
-  locationsBySlug: Record<string, { pointIds: string[] }>;
-}
-
-export async function GET() {
+async function exportGuide() {
   const supabase = getSupabase();
+  const limit = 500;
 
-  const [pointsResult, detailsResult] = await Promise.all([
-    supabase.from("points").select("*").eq("active", true),
-    supabase.from("point_details").select("*").eq("active", true),
+  async function readPages<T>(table: string, columns: string, order: string) {
+    const rows: T[] = [];
+    for (let offset = 0; ; offset += limit) {
+      const { data, error } = await supabase.from(table).select(columns).eq("active", true)
+        .order(order).range(offset, offset + limit - 1);
+      if (error) throw new Error(`Offline guide export failed for ${table}: ${error.message}`);
+      rows.push(...(data as unknown as T[]));
+      if (data.length < limit) return rows;
+    }
+  }
+
+  const [points, details] = await Promise.all([
+    readPages<ItineraryPoint>("points",
+      "id,km,category,type,latitude,longitude,location_id,location_name,point_name",
+      "id"),
+    readPages<PointDetails>("point_details",
+      "point_id,location_id,location_name,phone,email,website,opening_info,note,hikers_welcome,active",
+      "point_id"),
   ]);
 
-  if (pointsResult.error) {
-    throw new Error(`Failed to load points for offline guide: ${pointsResult.error.message}`);
-  }
-
-  if (detailsResult.error) {
-    throw new Error(`Failed to load point details for offline guide: ${detailsResult.error.message}`);
-  }
-
-  const points = (pointsResult.data ?? []) as Point[];
-  const details = (detailsResult.data ?? []) as PointDetails[];
-
+  const ids = new Set(points.map(({ id }) => id));
   const detailsByPointId = Object.fromEntries(
-    details.map((detail) => [detail.point_id, detail]),
-  ) as Record<string, PointDetails>;
-
-  const locationsBySlug: Record<string, { pointIds: string[] }> = {};
-
+    details.filter(({ point_id }) => ids.has(point_id)).map((detail) => [detail.point_id, detail]),
+  );
+  const locations = new Map<string, { pointIds: string[] }>();
   for (const point of points) {
     const slug = getPointSlug(point);
-
-    if (!locationsBySlug[slug]) {
-      locationsBySlug[slug] = { pointIds: [] };
-    }
-
-    locationsBySlug[slug].pointIds.push(point.id);
+    const entry = locations.get(slug) ?? { pointIds: [] };
+    entry.pointIds.push(point.id);
+    locations.set(slug, entry);
   }
 
-  const payload: OfflineGuidePayload = {
-    version: new Date().toISOString(),
-    generatedAt: new Date().toISOString(),
-    points,
-    detailsByPointId,
-    locationsBySlug,
-  };
+  return { points, detailsByPointId, locationsBySlug: Object.fromEntries(locations) };
+}
 
-  return new Response(JSON.stringify(payload), {
+async function respond(head: boolean) {
+  const content = await exportGuide();
+  const version = createHash("sha256").update(JSON.stringify(content)).digest("hex");
+  const guide: OfflineGuidePayload = { ...content, version, generatedAt: new Date().toISOString() };
+  return new Response(head ? null : JSON.stringify(guide), {
     headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": "no-store, max-age=0",
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-cache",
+      ETag: `W/"${version}"`,
     },
   });
 }
+
+export const GET = () => respond(false);
+export const HEAD = () => respond(true);

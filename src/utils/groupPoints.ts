@@ -1,9 +1,9 @@
-import type { Point } from "../types/point";
+import type { ItineraryPoint } from "../types/point";
 import type { LocationGroup } from "../types/locationGroup";
 
-export function groupPointsByLocation(points: Point[]): Array<Point | LocationGroup> {
-  const groups: Record<string, LocationGroup> = {};
-  const singles: Point[] = [];
+export function groupPointsByLocation<T extends ItineraryPoint>(points: T[]): Array<T | LocationGroup<T>> {
+  const groups = new Map<string, LocationGroup<T>>();
+  const singles: T[] = [];
 
   for (const point of points) {
     const details = point.details;
@@ -11,20 +11,23 @@ export function groupPointsByLocation(points: Point[]): Array<Point | LocationGr
     const locationName = details?.location_name?.trim();
 
     if (locationId && locationName) {
-      if (!groups[locationId]) {
-        groups[locationId] = {
+      let group = groups.get(locationId);
+      if (!group) {
+        group = {
           location_id: locationId,
           location_name: locationName,
+          point_name: point.point_name,
           km: point.km,
           points: [],
         };
+        groups.set(locationId, group);
       }
 
-      groups[locationId].points.push(point);
+      group.points.push(point);
     } else {
       singles.push(point);
     }
   }
 
-  return [...Object.values(groups), ...singles];
+  return [...groups.values(), ...singles];
 }

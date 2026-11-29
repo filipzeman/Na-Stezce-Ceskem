@@ -34,6 +34,11 @@ export interface Point {
   details?: PointDetails | null;
 }
 
+export type ItineraryPoint = Pick<Point,
+  "id" | "km" | "category" | "type" | "latitude" | "longitude" |
+  "location_id" | "location_name" | "point_name" | "details"
+>;
+
 export type PointCategory =
   | "ubytovani"
   | "obcerstveni"

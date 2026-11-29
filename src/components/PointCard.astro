@@ -40,7 +40,7 @@ const displayName = isGroup
   ? pointAsGroup.location_name || pointAsGroup.points[0]?.point_name
   : pointAsPoint.point_name;
 
-const slug = isGroup ? pointAsGroup.location_id : getPointSlug(pointAsPoint);
+const slug = getPointSlug(isGroup ? pointAsGroup.points[0] : pointAsPoint);
 
 /* NAVIGATION */
 const isNavigation = filter === "navigace" && !isGroup;

@@ -1,160 +1,59 @@
-const CACHE_PREFIX = "stezka-app-shell";
-const CACHE_VERSION = "v3";
-const CACHE_NAME = `${CACHE_PREFIX}-${CACHE_VERSION}`;
+const BUILD = null /* OFFLINE_BUILD */;
 
-const APP_SHELL = [
-  "/",
-  "/itinerar",
-  "/o-projektu",
-  "/caste-dotazy",
-  "/mapa-etapy",
-  "/blog",
-  "/manifest.webmanifest",
-  "/favicon.svg",
-  "/favicon.ico",
-];
-
-if (self.location.hostname === "localhost" || self.location.hostname === "127.0.0.1") {
-  self.addEventListener("fetch", () => {});
-  self.addEventListener("install", (event) => event.waitUntil(self.skipWaiting()));
-  self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
-  self.addEventListener("message", (event) => {
-    if (event.data && event.data.type === "SKIP_WAITING") {
-      self.skipWaiting();
-    }
-  });
-}
-
-function shouldBypassServiceWorker(url) {
-  return (
-    url.pathname.startsWith("/@vite/") ||
-    url.pathname.startsWith("/@fs/") ||
-    url.pathname.startsWith("/src/") ||
-    url.pathname.startsWith("/lib/") ||
-    url.pathname.includes("/node_modules/")
-  );
-}
+const CACHE_PREFIX = "stezka-app-shell-";
+const CACHE_NAME = CACHE_PREFIX + BUILD.version;
+const ASSETS = new Set(BUILD.assets);
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
-
-  event.waitUntil(
-    (async () => {
-      const cache = await caches.open(CACHE_NAME);
-
-      for (const url of APP_SHELL) {
-        try {
-          const response = await fetch(url, { cache: "no-store" });
-          if (response.ok) {
-            await cache.put(url, response.clone());
-          }
-        } catch (error) {
-          console.warn(`Unable to cache app shell asset: ${url}`, error);
-        }
-      }
-    })(),
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(BUILD.assets.map((asset) => new Request(asset, { cache: "reload" })));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    (async () => {
-      self.clients.claim();
-      const keys = await caches.keys();
-      await Promise.all(
-        keys
-          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
-          .map((key) => caches.delete(key)),
-      );
-    })(),
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter((key) => key === "stezka-v3" || (key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME))
+      .map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "CHECK_OFFLINE_SHELL" || !event.ports[0]) return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await Promise.all(BUILD.assets.map((asset) => cache.match(asset)));
+    event.ports[0].postMessage(cached.every(Boolean));
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-
-  if (request.method !== "GET") {
-    return;
-  }
-
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) {
-    return;
-  }
-
-  if (shouldBypassServiceWorker(url)) {
-    return;
-  }
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      (async () => {
-        try {
-          const response = await fetch(request);
-          if (response.ok) {
-            const cache = await caches.open(CACHE_NAME);
-            cache.put(request, response.clone());
-          }
-          return response;
-        } catch (error) {
-          const cache = await caches.open(CACHE_NAME);
-          const exactMatch = await cache.match(request);
-          if (exactMatch) {
-            return exactMatch;
-          }
-
-          const cached = await cache.match(request, { ignoreSearch: true });
-          if (cached) {
-            return cached;
-          }
-
-          const detailMatch = url.pathname.startsWith("/bod/")
-            ? await cache.match(url.pathname, { ignoreSearch: true })
-            : null;
-
-          if (detailMatch) {
-            return detailMatch;
-          }
-
-          const fallback = await cache.match("/");
-          if (fallback) {
-            return fallback;
-          }
-
-          return new Response("Offline", { status: 503, statusText: "Offline" });
-        }
-      })(),
-    );
-    return;
-  }
-
-  event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(request, { ignoreSearch: true });
-
+    const path = url.pathname.replace(/\/$/, "") || "/";
+    if (/^\/(admin|api|auth|test-upload)(\/|$)/.test(path)) return;
+    event.respondWith((async () => {
       try {
         const response = await fetch(request);
-
-        if (
-          response.ok &&
-          (url.pathname.startsWith("/_astro/") ||
-            url.pathname.startsWith("/images/") ||
-            url.pathname.startsWith("/icons/") ||
-            url.pathname.endsWith(".svg") ||
-            APP_SHELL.includes(url.pathname))
-        ) {
-          await cache.put(request, response.clone());
-        }
-
-        return response;
-      } catch (error) {
-        if (cached) {
-          return cached;
-        }
-
-        return new Response("", { status: 503, statusText: "Offline" });
-      }
-    })(),
-  );
+        if (![502, 503, 504].includes(response.status)) return response;
+      } catch { /* The network is unavailable. */ }
+      const cache = await caches.open(CACHE_NAME);
+      return (await cache.match(BUILD.shell)) ?? new Response(
+        'Tato stránka není dostupná bez připojení. <a href="/itinerar">Otevřít itinerář</a>',
+        { headers: { "Content-Type": "text/html; charset=utf-8" } },
+      );
+    })());
+  } else if (ASSETS.has(url.pathname) && !url.search) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      return (await cache.match(request)) ?? fetch(request);
+    })());
+  }
 });

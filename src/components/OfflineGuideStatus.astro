@@ -5,15 +5,17 @@
         <strong>Offline průvodce</strong>
         <span class="offline-guide-badge" id="offline-guide-badge">Není stažen</span>
       </div>
-      <span id="offline-guide-message">Stáhněte si průvodce pro používání bez internetu.</span>
+      <span id="offline-guide-message" role="status">Stáhněte si průvodce pro používání bez internetu.</span>
       <span class="offline-guide-updated" id="offline-guide-updated">Zatím nebylo staženo</span>
     </div>
 
     <div class="offline-guide-actions">
-      <button class="offline-guide-button primary" id="download-guide-button" type="button">
+      <button class="offline-guide-button primary" id="download-guide-button" type="button" disabled>
         Stáhnout průvodce
       </button>
-      <button class="offline-guide-button secondary" id="remove-guide-button" type="button">
+      <button class="offline-guide-button secondary" id="check-guide-button" type="button" hidden>Ověřit aktualizaci</button>
+      <button class="offline-guide-button secondary" id="cancel-guide-button" type="button" hidden>Zrušit stahování</button>
+      <button class="offline-guide-button secondary" id="remove-guide-button" type="button" hidden>
         Smazat
       </button>
     </div>
@@ -159,198 +161,153 @@
 
 <script>
   import {
+    checkOfflineGuideUpdate,
+    checkOfflineShell,
     deleteOfflineGuide,
     downloadOfflineGuide,
     loadOfflineGuide,
-    getOfflineGuideStatus,
-  } from "../lib/offlineGuide.ts";
+  } from "../lib/offlineGuide";
 
-  const messageEl = document.getElementById("offline-guide-message");
-  const badgeEl = document.getElementById("offline-guide-badge");
-  const updatedEl = document.getElementById("offline-guide-updated");
-  const buttonEl = document.getElementById("download-guide-button");
-  const removeButtonEl = document.getElementById("remove-guide-button");
-  const statusEl = document.getElementById("offline-guide-status");
+  const status = document.getElementById("offline-guide-status")!;
+  const badge = document.getElementById("offline-guide-badge")!;
+  const message = document.getElementById("offline-guide-message")!;
+  const date = document.getElementById("offline-guide-updated")!;
+  const download = document.querySelector<HTMLButtonElement>("#download-guide-button")!;
+  const remove = document.querySelector<HTMLButtonElement>("#remove-guide-button")!;
+  const cancel = document.querySelector<HTMLButtonElement>("#cancel-guide-button")!;
+  const check = document.querySelector<HTMLButtonElement>("#check-guide-button")!;
+  const dateFormat = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", timeStyle: "short" });
 
-  function setMessage(text: string, tone: string = "neutral") {
-    if (!messageEl) return;
-    messageEl.textContent = text;
-    messageEl.dataset.tone = tone;
+  let guide: Awaited<ReturnType<typeof loadOfflineGuide>> = null;
+  let operation: AbortController | undefined;
+  let checking = false;
+  let shellReady = false;
+  let updateAvailable = false;
+  let initialized = false;
+  let error = "";
+
+  function render(feedback?: string) {
+    const offline = !navigator.onLine;
+    const ready = Boolean(guide && shellReady);
+    const state = operation ? "downloading" : updateAvailable ? "update-available"
+      : error && !ready ? "error" : ready ? "ready" : "not-downloaded";
+    status.dataset.state = state;
+    const labels = {
+      downloading: "Stahuje se",
+      "update-available": "Dostupná aktualizace",
+      error: "Chyba",
+      ready: "Staženo",
+      "not-downloaded": "Není připraven",
+    };
+    badge.textContent = labels[state];
+    badge.dataset.tone = state === "ready" ? "success" : state === "error" ? "error" : "neutral";
+    message.textContent = feedback || error || (operation ? "Stahuji průvodce…"
+      : updateAvailable ? "Novou verzi můžete stáhnout tlačítkem Aktualizovat průvodce."
+      : ready ? "Průvodce je připravený k použití offline."
+      : offline ? "Pro stažení průvodce se připojte k internetu."
+      : "Stáhněte si průvodce pro používání bez internetu.");
+    const downloadedAt = guide?.downloadedAt ?? guide?.generatedAt;
+    const stamp = downloadedAt ? new Date(downloadedAt) : null;
+    const size = guide?.size;
+    date.textContent = stamp && Number.isFinite(stamp.getTime())
+      ? `Staženo: ${dateFormat.format(stamp)}${size ? ` · ${Math.ceil(size / 1024)} kB` : ""}`
+      : "";
+    download.textContent = updateAvailable ? "Aktualizovat průvodce" : "Stáhnout průvodce";
+    download.hidden = ready && !updateAvailable && !operation;
+    download.disabled = import.meta.env.DEV || offline || Boolean(operation) || checking || !initialized;
+    remove.hidden = !guide;
+    remove.disabled = Boolean(operation) || checking;
+    cancel.hidden = !operation;
+    check.hidden = !ready;
+    check.disabled = offline || checking || Boolean(operation);
   }
 
-  function formatGuideDate(value: string | null | undefined): string {
-    if (!value) return "Zatím nebylo staženo";
-
+  async function checkForUpdate(manual = false) {
+    if (!guide || !shellReady || !navigator.onLine || operation || checking) return;
+    checking = true;
+    error = "";
+    render(manual ? "Ověřuji aktualizaci…" : undefined);
+    let feedback: string | undefined;
     try {
-      return new Intl.DateTimeFormat("cs-CZ", {
-        day: "numeric",
-        month: "numeric",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(new Date(value));
+      updateAvailable = await checkOfflineGuideUpdate(guide);
+      if (manual && !updateAvailable) feedback = "Máte aktuální verzi průvodce.";
     } catch {
-      return "Staženo";
-    }
-  }
-
-  function setBadge(text: string, tone: string = "neutral") {
-    if (!badgeEl) return;
-    badgeEl.textContent = text;
-    badgeEl.dataset.tone = tone;
-  }
-
-  function setUpdatedText(text: string) {
-    if (!updatedEl) return;
-    updatedEl.textContent = text;
-  }
-
-  async function refreshGuideState() {
-    if (!buttonEl || !removeButtonEl || !statusEl) return;
-
-    try {
-      const guide = await loadOfflineGuide();
-      const status = await getOfflineGuideStatus();
-      const isReady = status === "ready" && !!guide;
-      const isOffline = typeof navigator !== "undefined" && !navigator.onLine;
-
-      (buttonEl as HTMLButtonElement).disabled = false;
-      (removeButtonEl as HTMLButtonElement).disabled = !isReady;
-
-      if (isReady) {
-        if (buttonEl) buttonEl.textContent = "Aktualizovat průvodce";
-        statusEl.dataset.state = "ready";
-        setBadge("Staženo", "success");
-        setMessage(
-          isOffline
-            ? "Průvodce je stažený a dostupný i bez internetu."
-            : "Průvodce je připravený k použití offline.",
-          "success"
-        );
-        setUpdatedText(`Poslední aktualizace: ${formatGuideDate(guide.generatedAt)}`);
-      } else if (status === "error") {
-        if (buttonEl) buttonEl.textContent = "Stáhnout průvodce";
-        statusEl.dataset.state = "error";
-        setBadge("Chyba", "error");
-        setMessage("Offline průvodce není dostupný. Zkuste to znovu.", "error");
-        setUpdatedText("Při načítání dat došlo k chybě.");
-      } else {
-        if (buttonEl) buttonEl.textContent = "Stáhnout průvodce";
-        statusEl.dataset.state = "empty";
-        setBadge("Není stažen", "neutral");
-        setMessage(
-          isOffline
-            ? "Bez internetu nelze stáhnout nový průvodce. Připojte se k síti a stiskněte tlačítko znovu."
-            : "Stáhněte si průvodce pro používání bez internetu.",
-          "neutral"
-        );
-        setUpdatedText("Zatím nebylo staženo");
-      }
-    } catch (error) {
-      console.error("Offline guide status failed", error);
-      statusEl.dataset.state = "error";
-      setBadge("Chyba", "error");
-      setMessage("Offline průvodce není dostupný. Zkuste to znovu.", "error");
-      setUpdatedText("Při načítání dat došlo k chybě.");
-      if (buttonEl) (buttonEl as HTMLButtonElement).disabled = false;
-      if (removeButtonEl) (removeButtonEl as HTMLButtonElement).disabled = true;
-    }
-  }
-
-  async function handleDownload() {
-    if (!buttonEl || !statusEl) return;
-
-    const isOffline = typeof navigator !== "undefined" && !navigator.onLine;
-
-    if (isOffline) {
-      statusEl.dataset.state = "error";
-      setBadge("Offline", "neutral");
-      setMessage("K stažení průvodce je potřeba připojení k internetu.", "error");
-      setUpdatedText("Připojte se k síti a zkuste to znovu.");
-      (buttonEl as HTMLButtonElement).disabled = false;
-      return;
-    }
-
-    (buttonEl as HTMLButtonElement).disabled = true;
-    statusEl.dataset.state = "empty";
-    setBadge("Stahuje se", "neutral");
-    setMessage("Stahování průvodce…", "neutral");
-    setUpdatedText("Aktualizace probíhá");
-
-    try {
-      const guide = await downloadOfflineGuide();
-      if (buttonEl) buttonEl.textContent = "Aktualizovat průvodce";
-      statusEl.dataset.state = "ready";
-      setBadge("Staženo", "success");
-      setMessage("Průvodce je připravený k použití offline.", "success");
-      setUpdatedText(`Poslední aktualizace: ${formatGuideDate(guide.generatedAt)}`);
-    } catch (error) {
-      console.error("Guide download failed", error);
-      statusEl.dataset.state = "error";
-      setBadge("Chyba", "error");
-      setMessage("Stahování selhalo. Zkuste to prosím znovu.", "error");
-      setUpdatedText("Stahování se nepodařilo");
+      if (manual) error = "Aktualizaci se nepodařilo ověřit. Stažený průvodce je stále dostupný.";
     } finally {
-      if (buttonEl) (buttonEl as HTMLButtonElement).disabled = false;
-      await refreshGuideState();
+      checking = false;
+      render(feedback);
     }
   }
 
-  async function handleRemove() {
-    if (!removeButtonEl || !statusEl) return;
+  download.addEventListener("click", async () => {
+    if (operation || checking) return;
+    const controller = new AbortController();
+    operation = controller;
+    error = "";
+    render();
+    let feedback: string | undefined;
+    try {
+      guide = await downloadOfflineGuide(controller.signal);
+      shellReady = true;
+      updateAvailable = false;
+      feedback = "Průvodce je stažený a připravený k použití offline.";
+      window.dispatchEvent(new Event("offline-guide-changed"));
+    } catch {
+      if (controller.signal.aborted) feedback = "Stahování bylo zrušeno.";
+      else error = shellReady && guide
+        ? "Stažení selhalo. Předchozí průvodce je stále dostupný."
+        : "Stažení selhalo. Zkontrolujte připojení a zkuste to znovu.";
+    } finally {
+      operation = undefined;
+      render(feedback);
+    }
+  });
 
-    (removeButtonEl as HTMLButtonElement).disabled = true;
-    setBadge("Mazání", "neutral");
-    setMessage("Mazání průvodce…", "neutral");
-    setUpdatedText("Odstraňování dat probíhá");
-
+  cancel.addEventListener("click", () => operation?.abort());
+  check.addEventListener("click", () => void checkForUpdate(true));
+  remove.addEventListener("click", async () => {
+    if (operation || checking) return;
+    checking = true;
+    render();
     try {
       await deleteOfflineGuide();
-      if (buttonEl) buttonEl.textContent = "Stáhnout průvodce";
-      statusEl.dataset.state = "empty";
-      setBadge("Není stažen", "neutral");
-      setMessage("Průvodce byl smazán. Přístup k datům je jen online.", "neutral");
-      setUpdatedText("Zatím nebylo staženo");
-    } catch (error) {
-      console.error("Guide removal failed", error);
-      statusEl.dataset.state = "error";
-      setBadge("Chyba", "error");
-      setMessage("Smazání selhalo. Zkuste to prosím znovu.", "error");
-      setUpdatedText("Smazání se nepodařilo");
+      guide = null;
+      updateAvailable = false;
+      error = "";
+      window.dispatchEvent(new Event("offline-guide-changed"));
+    } catch {
+      error = "Průvodce se nepodařilo smazat.";
     } finally {
-      if (removeButtonEl) (removeButtonEl as HTMLButtonElement).disabled = false;
-      await refreshGuideState();
+      checking = false;
+      render();
     }
-  }
+  });
 
-  if (buttonEl) {
-    buttonEl.addEventListener("click", (event) => {
-      event.preventDefault();
-      void handleDownload();
-    });
-  }
-
-  if (removeButtonEl) {
-    removeButtonEl.addEventListener("click", (event) => {
-      event.preventDefault();
-      void handleRemove();
-    });
-  }
-
-  const initializeOfflineGuideStatus = () => {
-    void refreshGuideState();
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initializeOfflineGuideStatus, { once: true });
-  } else {
-    initializeOfflineGuideStatus();
+  async function initialize() {
+    if (import.meta.env.DEV) {
+      render("Offline průvodce ověříte po spuštění npm run build a npm run preview.");
+      return;
+    }
+    render();
+    try {
+      guide = await loadOfflineGuide();
+      if (guide) {
+        await checkOfflineShell();
+        shellReady = true;
+      }
+    } catch {
+      error = "Offline průvodce není připravený. Připojte se a zkuste jej stáhnout.";
+    } finally {
+      initialized = true;
+      render();
+      void checkForUpdate();
+    }
   }
 
   window.addEventListener("online", () => {
-    void refreshGuideState();
+    render();
+    void checkForUpdate();
   });
-  window.addEventListener("offline", () => {
-    void refreshGuideState();
-  });
+  window.addEventListener("offline", () => render());
+  void initialize();
 </script>

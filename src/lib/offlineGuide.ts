@@ -1,258 +1,174 @@
-import type { Point } from "../types/point";
+﻿import { getPointSlug } from "../utils/getPointsSlug";
+import type { ItineraryPoint } from "../types/point";
 import type { PointDetails } from "../types/pointDetails";
-import { slugify } from "../utils/slugify";
 
 export interface OfflineGuidePayload {
   version: string;
   generatedAt: string;
-  points: Point[];
+  points: ItineraryPoint[];
   detailsByPointId: Record<string, PointDetails>;
   locationsBySlug: Record<string, { pointIds: string[] }>;
 }
 
-export type OfflineGuideStatus =
-  | "not-downloaded"
-  | "downloading"
-  | "ready"
-  | "update-available"
-  | "error";
+type StoredGuide = OfflineGuidePayload & {
+  downloadedAt?: string;
+  lastCheckedAt?: string;
+  size?: number;
+};
 
 const DB_NAME = "na-stezce-offline";
 const STORE_NAME = "guide";
+const GUIDE_URL = "/api/offline-guide.json";
 
-function isIndexedDbAvailable() {
-  return typeof window !== "undefined" && "indexedDB" in window;
+function openDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
 }
 
-function openGuideDatabase(): Promise<IDBDatabase> {
+async function withGuideStore<T>(
+  mode: IDBTransactionMode,
+  operation: (store: IDBObjectStore) => IDBRequest<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  const db = await openDatabase();
+  try {
+    signal?.throwIfAborted();
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, mode);
+      const abort = () => tx.abort();
+      signal?.addEventListener("abort", abort, { once: true });
+      tx.onabort = () => {
+        signal?.removeEventListener("abort", abort);
+        reject(signal?.reason ?? tx.error ?? new Error("Guide transaction aborted."));
+      };
+      const request = operation(tx.objectStore(STORE_NAME));
+      tx.oncomplete = () => {
+        signal?.removeEventListener("abort", abort);
+        resolve(request.result);
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function loadOfflineGuide(): Promise<StoredGuide | null> {
+  return (await withGuideStore("readonly", (store) => store.get("current"))) ?? null;
+}
+
+export async function deleteOfflineGuide() {
+  await withGuideStore("readwrite", (store) => {
+    store.delete("lastCheckedAt");
+    return store.delete("current");
+  });
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validateGuide(value: unknown): asserts value is OfflineGuidePayload {
+  if (!isRecord(value) || typeof value.version !== "string" || !value.version ||
+      typeof value.generatedAt !== "string" || !Number.isFinite(Date.parse(value.generatedAt)) ||
+      !Array.isArray(value.points) || !value.points.length ||
+      !isRecord(value.detailsByPointId) || !isRecord(value.locationsBySlug)) {
+    throw new Error("Invalid offline guide.");
+  }
+  const expected = new Map<string, Set<string>>();
+  const ids = new Set<string>();
+  for (const point of value.points) {
+    if (!isRecord(point) || typeof point.id !== "string" || !point.id || ids.has(point.id) ||
+        typeof point.point_name !== "string" || typeof point.category !== "string" ||
+        typeof point.type !== "string" || !Number.isFinite(point.km) ||
+        (point.location_id != null && typeof point.location_id !== "string")) {
+      throw new Error("Invalid point in offline guide.");
+    }
+    const slug = getPointSlug({
+      id: point.id,
+      point_name: point.point_name,
+      location_id: typeof point.location_id === "string" ? point.location_id : null,
+    });
+    if (!slug) throw new Error("Invalid offline point slug.");
+    const members = expected.get(slug) ?? new Set<string>();
+    members.add(point.id);
+    expected.set(slug, members);
+    ids.add(point.id);
+  }
+  const locations = Object.entries(value.locationsBySlug);
+  if (locations.length !== expected.size || locations.some(([slug, entry]) => {
+    const members = expected.get(slug);
+    return !members || !isRecord(entry) || !Array.isArray(entry.pointIds) ||
+      new Set(entry.pointIds).size !== members.size ||
+      entry.pointIds.length !== members.size || entry.pointIds.some((id) => !members.has(id));
+  }) || Object.entries(value.detailsByPointId).some(([id, detail]) =>
+    !ids.has(id) || !isRecord(detail) || detail.point_id !== id)) {
+    throw new Error("Invalid point links in offline guide.");
+  }
+}
+
+export function checkOfflineShell(signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
-    if (!isIndexedDbAvailable()) {
-      reject(new Error("IndexedDB is not available in this browser."));
+    if (!("serviceWorker" in navigator)) {
+      reject(new Error("Offline browsing is unavailable."));
       return;
     }
+    let channel: MessageChannel | undefined;
+    const workers = navigator.serviceWorker;
+    const timeout = window.setTimeout(() => finish(new Error("Offline shell is unavailable.")), 12000);
 
-    const request = window.indexedDB.open(DB_NAME, 1);
-
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
-      }
-    };
-
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("Failed to open IndexedDB."));
-  });
-}
-
-export async function saveOfflineGuide(guide: OfflineGuidePayload): Promise<void> {
-  const db = await openGuideDatabase();
-
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    const store = tx.objectStore(STORE_NAME);
-    const request = store.put(guide, "current");
-
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error ?? new Error("Failed to save guide."));
-  });
-
-  db.close();
-}
-
-export async function loadOfflineGuide(): Promise<OfflineGuidePayload | null> {
-  const db = await openGuideDatabase();
-
-  const result = await new Promise<OfflineGuidePayload | null>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readonly");
-    const store = tx.objectStore(STORE_NAME);
-    const request = store.get("current");
-
-    request.onsuccess = () => {
-      const value = request.result as OfflineGuidePayload | undefined;
-      resolve(value ?? null);
-    };
-
-    request.onerror = () => reject(request.error ?? new Error("Failed to load guide."));
-  });
-
-  db.close();
-  return result;
-}
-
-export async function deleteOfflineGuide(): Promise<void> {
-  const db = await openGuideDatabase();
-
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    const store = tx.objectStore(STORE_NAME);
-    const request = store.delete("current");
-
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error ?? new Error("Failed to delete guide."));
-  });
-
-  db.close();
-}
-
-export async function getOfflineGuideStatus(): Promise<OfflineGuideStatus> {
-  try {
-    const guide = await loadOfflineGuide();
-    return guide ? "ready" : "not-downloaded";
-  } catch (error) {
-    console.error("Unable to determine offline guide status", error);
-    return "error";
-  }
-}
-
-export function isInstalledPwa(): boolean {
-  if (typeof window === "undefined") {
-    return false;
-  }
-
-  const standaloneMatch = window.matchMedia("(display-mode: standalone)").matches;
-  const iosStandalone =
-    "standalone" in window.navigator && Boolean((window.navigator as any).standalone);
-  const isLocalhost =
-    window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-
-  return (standaloneMatch || iosStandalone) && !isLocalhost;
-}
-
-export async function getOfflineGuideRuntimeState() {
-  const guide = await loadOfflineGuide().catch(() => null);
-  const isOffline = typeof navigator !== "undefined" ? !navigator.onLine : false;
-  const pwaInstalled = isInstalledPwa();
-
-  return {
-    guide,
-    isOffline,
-    hasGuide: !!guide,
-    pwaInstalled,
-    shouldUseOfflineFallback: !!guide && pwaInstalled,
-    status: guide ? "ready" : "not-downloaded",
-  };
-}
-
-export async function cacheOfflineGuideRoutes(guide: OfflineGuidePayload): Promise<void> {
-  if (typeof window === "undefined" || !("caches" in window)) {
-    return;
-  }
-
-  const cacheNames = await caches.keys();
-  const appShellCacheName = cacheNames.find((name) => name.startsWith("stezka-app-shell"));
-
-  if (!appShellCacheName) {
-    return;
-  }
-
-  const cache = await caches.open(appShellCacheName);
-  const routeUrls = new Set<string>();
-
-  for (const point of guide.points) {
-    const rawSlug =
-      point.location_id || `${point.id.replace(/^pt_/, "")}-${point.point_name || "bod"}`;
-    const normalized = normalizeGuideSlug(rawSlug);
-
-    if (normalized) {
-      routeUrls.add(`/bod/${normalized}`);
+    function finish(error?: unknown) {
+      window.clearTimeout(timeout);
+      signal?.removeEventListener("abort", abort);
+      workers.removeEventListener("controllerchange", send);
+      channel?.port1.close();
+      if (error) reject(error);
+      else resolve();
     }
-  }
 
-  await Promise.all(
-    [...routeUrls].map(async (url) => {
-      try {
-        const response = await fetch(url, { cache: "no-store" });
-
-        if (response.ok) {
-          await cache.put(url, response.clone());
-        }
-      } catch (error) {
-        console.warn(`Unable to cache offline detail route: ${url}`, error);
-      }
-    })
-  );
+    function abort() { finish(signal?.reason ?? new DOMException("Cancelled", "AbortError")); }
+    function send() {
+      const worker = workers.controller;
+      if (!worker) return;
+      channel?.port1.close();
+      channel = new MessageChannel();
+      channel.port1.onmessage = ({ data }) => {
+        if (data === true) finish();
+        else finish(new Error("Offline shell is incomplete."));
+      };
+      worker.postMessage({ type: "CHECK_OFFLINE_SHELL" }, [channel.port2]);
+    }
+    if (signal?.aborted) return abort();
+    signal?.addEventListener("abort", abort, { once: true });
+    workers.addEventListener("controllerchange", send);
+    send();
+  });
 }
 
-export async function downloadOfflineGuide(
-  url = "/api/offline-guide.json"
-): Promise<OfflineGuidePayload> {
-  const response = await fetch(url, { cache: "no-store" });
-
-  if (!response.ok) {
-    throw new Error(`Offline guide failed to download (${response.status}).`);
-  }
-
-  const guide = (await response.json()) as OfflineGuidePayload;
-
-  if (!guide?.version || !Array.isArray(guide.points) || !guide.detailsByPointId) {
-    throw new Error("Downloaded offline guide is missing required data.");
-  }
-
-  await saveOfflineGuide(guide);
-  await cacheOfflineGuideRoutes(guide);
-  await warmOfflineItineraryBundle();
+export async function downloadOfflineGuide(signal: AbortSignal) {
+  const response = await fetch(GUIDE_URL, { cache: "no-store", signal });
+  if (!response.ok) throw new Error(`Guide download failed (${response.status}).`);
+  const raw = await response.text();
+  const payload: unknown = JSON.parse(raw);
+  validateGuide(payload);
+  await checkOfflineShell(signal);
+  const downloadedAt = new Date().toISOString();
+  const guide = { ...payload, downloadedAt, lastCheckedAt: downloadedAt, size: new Blob([raw]).size };
+  await withGuideStore("readwrite", (store) => store.put(guide, "current"), signal);
   return guide;
 }
 
-// The offline itinerary list is lazy-loaded via dynamic import() so regular
-// online visitors never fetch React. That only works offline if the browser
-// already fetched (and the service worker cached) those chunks at least once -
-// which may never happen if the guide is downloaded from a page other than
-// /itinerar. Trigger the same imports here so downloading the guide always
-// warms the cache for them, regardless of which page the download happened on.
-async function warmOfflineItineraryBundle(): Promise<void> {
-  try {
-    await Promise.all([
-      import("react-dom/client"),
-      import("react"),
-      import("../components/OfflineItineraryList.tsx"),
-    ]);
-  } catch (error) {
-    console.warn("Unable to warm offline itinerary bundle", error);
-  }
-}
-
-export function normalizeGuideSlug(value?: string | null): string {
-  return slugify(value ?? "");
-}
-
-export function getGuideRoutePoints(guide: OfflineGuidePayload, slug: string) {
-  const normalizedSlug = normalizeGuideSlug(slug);
-
-  if (!normalizedSlug) {
-    return [] as Point[];
-  }
-
-  const directMatches = guide.points.filter((point) => {
-    const generatedSlug = normalizeGuideSlug(
-      point.location_id || `${point.id.replace(/^pt_/, "")}-${point.point_name}`
-    );
-
-    if (generatedSlug === normalizedSlug) {
-      return true;
-    }
-
-    if (point.location_id) {
-      return normalizeGuideSlug(point.location_id) === normalizedSlug;
-    }
-
-    return false;
-  });
-
-  if (directMatches.length) {
-    if (directMatches[0]?.location_id) {
-      return guide.points.filter((point) => point.location_id === directMatches[0].location_id);
-    }
-
-    return directMatches;
-  }
-
-  const pointIdMatch = normalizedSlug.match(/^(\d+)/);
-  if (pointIdMatch) {
-    const pointId = `pt_${pointIdMatch[1]}`;
-    return guide.points.filter((point) => point.id === pointId);
-  }
-
-  return guide.points.filter((point) => normalizeGuideSlug(point.location_id) === normalizedSlug);
+export async function checkOfflineGuideUpdate(guide: StoredGuide, signal?: AbortSignal) {
+  const response = await fetch(GUIDE_URL, { method: "HEAD", cache: "no-store", signal });
+  const version = response.headers.get("etag");
+  if (!response.ok || !version) throw new Error("Guide update check failed.");
+  signal?.throwIfAborted();
+  await withGuideStore("readwrite", (store) => store.put({
+    version: guide.version,
+    date: new Date().toISOString(),
+  }, "lastCheckedAt"), signal);
+  return version !== `W/"${guide.version}"`;
 }

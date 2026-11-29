@@ -1,0 +1,41 @@
+---
+import OfflineGuide from "../components/OfflineGuide";
+import OfflineGuideStatus from "../components/OfflineGuideStatus.astro";
+import "../styles/globals.css";
+import "../styles/tokens.css";
+import "../styles/utilities.css";
+
+export const prerender = true;
+---
+
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>Offline průvodce | Na stezce Českem</title>
+  </head>
+  <body>
+    <header class="container"><a href="/">Na stezce Českem</a></header>
+    <OfflineGuideStatus />
+    <main class="container">
+      <OfflineGuide client:only="react">
+        <p slot="fallback">Načítám offline průvodce… <a href="/itinerar">Itinerář</a></p>
+      </OfflineGuide>
+    </main>
+  </body>
+</html>
+
+<style>
+  header { padding-block: 1rem; }
+  main { padding-block: 1rem 3rem; }
+  :global(.offline-filters) { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 1rem; }
+  :global(.offline-filters [aria-current]) { font-weight: bold; text-decoration: underline; }
+  :global(.offline-points) { list-style: none; padding: 0; }
+  :global(.offline-point) { padding: .75rem; border-bottom: 1px solid var(--color-border); }
+  :global(.offline-point.active) { outline: 2px solid currentColor; }
+  :global(.offline-point small) { display: block; }
+</style>

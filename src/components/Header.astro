@@ -17,6 +17,7 @@ const { settings } = Astro.props as Props;
   <div class="inner">
     <div class="header-actions">
       <a href="/" class="logo">{settings.site_title}</a>
+      <span id="pwa-connection" hidden>Offline</span>
 
       <button class="menu-toggle" aria-expanded="false" aria-controls="nav">
         <Icon name="SquareMenu" noBackground size={26} />
