@@ -1,0 +1,132 @@
+import type { ReactNode } from "react";
+import Icon from "./GuideIcon";
+import type { ItineraryPoint } from "../types/point";
+import { getDetailSections } from "../utils/itinerary";
+import "../styles/point-detail-view.css";
+
+function DetailHeader({
+  location,
+  services,
+}: {
+  location: ItineraryPoint;
+  services: ItineraryPoint[];
+}) {
+  const has = (type: string) => services.some((service) => service.category === type);
+  const locationName = location.location_name || location.point_name;
+  return (
+    <header className="header guide-detail-header">
+      <div className="location-info">
+        <h1>
+          {locationName} <span> | {location.km} km</span>
+        </h1>
+      </div>
+
+      <div className="summary">
+        {has("ubytovani") && (
+          <div>
+            <Icon name="Bed" />
+          </div>
+        )}
+        {has("obcerstveni") && (
+          <div>
+            <Icon name="Utensils" />
+          </div>
+        )}
+        {has("doprava") && (
+          <div>
+            <Icon name="BusFront" />
+          </div>
+        )}
+        {has("turisticke_cile") && (
+          <div>
+            <Icon name="Mountain" />
+          </div>
+        )}
+        {has("ostatni") && (
+          <div>
+            <Icon name="Info" />
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}
+
+function DetailSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="section guide-detail-section">
+      <h2>{title}</h2>
+      <div className="content">{children}</div>
+    </section>
+  );
+}
+
+function ServiceCard({ service }: { service: ItineraryPoint }) {
+  const notes =
+    service.note
+      ?.split("-")
+      .map((n: string) => n.replace(/^- /, "").trim())
+      .filter(Boolean) ?? [];
+  return (
+    <div className="card">
+      <div className="title">{service.point_name}</div>
+
+      <div className="info">
+        {service.phone && (
+          <a href={`tel:${service.phone}`} className="service-info">
+            <Icon name="Phone" size={16} notInteractive />
+            <span>{service.phone}</span>
+          </a>
+        )}
+
+        {service.website && (
+          <a href={service.website} target="_blank" className="service-info">
+            <Icon name="Globe" size={16} notInteractive />
+            <span>{service.website}</span>
+          </a>
+        )}
+
+        {service.opening_info && (
+          <div className="service-info">
+            <Icon name="Clock" size={16} notInteractive />
+            <span>{service.opening_info}</span>
+          </div>
+        )}
+      </div>
+      {notes.length > 0 && (
+        <ul className="notes">
+          {notes.map((note, index) => (
+            <li key={index}>{note}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default function PointDetailView({
+  points,
+  gallery,
+}: {
+  points: ItineraryPoint[];
+  gallery?: ReactNode;
+}) {
+  const location = points[0];
+  return (
+    <div className="container guide-detail">
+      {location && (
+        <>
+          <DetailHeader location={location} services={points} />
+          {gallery}
+          {getDetailSections(points).map(({ title, points: services }) => (
+            <DetailSection key={title} title={title}>
+              {services.map((service) => (
+                <ServiceCard key={service.id} service={service} />
+              ))}
+            </DetailSection>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}

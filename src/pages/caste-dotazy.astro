@@ -113,8 +113,15 @@ const faqCategories = Array.from(new Set(validFaqs.map((faq) => faq.category).fi
           </>
         ))
       }
-      <!-- <h2>Instalace a offline režim</h2>
-      {validFaqs.map((item) => <FaqAccordion question={item.question} answer={item.answer} />)} -->
+      <h2>Offline průvodce</h2>
+      <FaqAccordion
+        question="Jak používat itinerář bez internetu?"
+        answer="S připojením k internetu klepněte na ikonu stažení v záhlaví, zvolte Stáhnout průvodce a počkejte na stav Staženo. Offline jsou dostupné filtry itineráře a textové detaily stažených bodů. Fotogalerie a mapa vyžadují připojení."
+      />
+      <FaqAccordion
+        question="Musím si aplikaci nainstalovat?"
+        answer="Průvodce můžete stáhnout přímo v prohlížeči nebo v nainstalované aplikaci. Na iPhonu otevřete web v Safari a v nabídce Sdílet zvolte Přidat na plochu."
+      />
     </section>
   </section>
 </BaseLayout>

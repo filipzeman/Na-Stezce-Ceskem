@@ -109,12 +109,10 @@ Display basic statistics:
 ### Progressive Web App (PWA)
 - Installable web app
 - Offline support via service worker
-- Cached pages:
-  - itinerary
-  - point detail pages
-  - styles and icons
-
-Images are optional and not required for offline use.
+- A cached app shell with styles, scripts, and icons
+- An explicit guide download for itinerary filters and text details
+- User-controlled guide updates and removal
+- Full galleries and the map require a connection in the first release.
 
 ---
 

@@ -36,8 +36,6 @@ export default function PointsSection() {
 
   const [search, setSearch] = useState("");
 
-  const [pickerOpen, setPickerOpen] = useState(false);
-
   const [saving, setSaving] = useState(false);
 
   const [saved, setSaved] = useState(false);

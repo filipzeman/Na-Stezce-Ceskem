@@ -1,5 +1,6 @@
 ---
 import * as LucideIcons from "lucide-react";
+import "../styles/site-icon.css";
 
 interface Props {
   name: string;
@@ -25,34 +26,10 @@ const IconComponent = (LucideIcons as Record<string, any>)[name];
 {
   IconComponent && (
     <span
-      class={`icon ${className} ${noBackground ? "no-background" : ""}  ${notInteractive ? "not-interactive" : ""}`}
+      class={`icon site-icon ${className} ${noBackground ? "no-background" : ""}  ${notInteractive ? "not-interactive" : ""}`}
       title={title}
     >
       <IconComponent size={size} strokeWidth={1.5} />
     </span>
   )
 }
-
-<style>
-  .icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    background: rgba(31, 61, 43, 0.08);
-    color: black;
-    min-width: 42px;
-
-    &.no-background {
-      background: none;
-    }
-
-    &.not-interactive {
-      width: 28px;
-      height: 28px;
-      min-width: 28px;
-    }
-  }
-</style>

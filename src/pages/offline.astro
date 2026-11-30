@@ -1,0 +1,19 @@
+﻿---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import OfflineGuide from "../components/OfflineGuide";
+
+export const prerender = true;
+---
+
+<BaseLayout title="Offline průvodce | Na Stezce Českem" settings={{ site_title: "Na Stezce Českem" }} offlineShell>
+  <OfflineGuide client:only="react">
+    <p class="container" slot="fallback">Načítám offline průvodce… <a href="/itinerar">Itinerář</a></p>
+  </OfflineGuide>
+</BaseLayout>
+
+<script>
+  const feedbackLink = document.querySelector<HTMLAnchorElement>("[data-feedback-link]");
+  if (feedbackLink) {
+    feedbackLink.href = `/co-vylepsit?from=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+  }
+</script>

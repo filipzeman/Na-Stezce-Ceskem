@@ -1,0 +1,350 @@
+﻿/* Design System - Na Stezce ÄŚeskem */
+/* MinimalistickĂˇ PWA pro offline hory */
+
+:root {
+  /* ============================================
+     COLOR PALETTE - Minimalist Mountain Theme
+     ============================================ */
+  
+  /* Primary Colors */
+  --color-primary: #1e40af;        /* Deep Blue - Sky & Trust */
+  --color-primary-dark: #1e3a8a;   /* Darker for active states */
+  --color-primary-light: #3b82f6;  /* Lighter for hover states */
+  
+  /* Accent Colors */
+  --color-accent: #15803d;         /* Forest Green - Nature */
+  --color-accent-dark: #166534;    
+  --color-accent-light: #22c55e;   
+  
+  /* Alert Colors */
+  --color-warning: #f59e0b;        /* Amber - Attention */
+  --color-danger: #dc2626;         /* Red - Alert */
+  --color-success: #16a34a;        /* Green - Offline Ready */
+  
+  /* Neutral Scale - Grayscale */
+  --color-dark: #0f172a;           /* Almost Black - Text */
+  --color-dark-gray: #1e293b;      /* Dark Gray - Surfaces */
+  --color-gray: #64748b;           /* Gray - Muted text */
+  --color-light-gray: #cbd5e1;     /* Light Gray - Borders */
+  --color-lighter-gray: #e2e8f0;   /* Lighter Gray - Dividers */
+  --color-light: #f8fafc;          /* Off-white - Backgrounds */
+  --color-white: #ffffff;          /* Pure White */
+  
+  /* Semantic Colors */
+  --color-bg: #f8fafc;             /* Page background */
+  --color-surface: #ffffff;        /* Cards, containers */
+  --color-border: #e2e8f0;         /* Borders, dividers */
+  --color-text: #0f172a;           /* Primary text */
+  --color-text-muted: #64748b;     /* Secondary text */
+  --color-text-light: #94a3b8;     /* Tertiary text */
+  
+  /* Status Colors */
+  --color-online: #16a34a;         /* Green */
+  --color-offline: #94a3b8;        /* Gray */
+  
+  /* Category Colors (for left borders) */
+  --color-category-food: #15803d;    /* Green */
+  --color-category-water: #0ea5e9;   /* Cyan */
+  --color-category-sleep: #8b5cf6;   /* Purple */
+  --color-category-nav: #f59e0b;     /* Amber */
+  --color-category-viewpoint: #ec4899; /* Pink */
+  --color-category-other: #64748b;   /* Gray */
+  
+  /* ============================================
+     TYPOGRAPHY
+     ============================================ */
+  
+  /* Font Families - System fonts only (no downloads) */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+  --font-mono: 'Courier New', Courier, monospace;
+  
+  /* Font Sizes */
+  --font-size-xs: 0.75rem;    /* 12px */
+  --font-size-sm: 0.875rem;   /* 14px */
+  --font-size-base: 1rem;     /* 16px */
+  --font-size-lg: 1.125rem;   /* 18px */
+  --font-size-xl: 1.25rem;    /* 20px */
+  --font-size-2xl: 1.5rem;    /* 24px */
+  --font-size-3xl: 1.875rem;  /* 30px */
+  --font-size-4xl: 2.25rem;   /* 36px */
+  
+  /* Font Weights */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  
+  /* Line Heights */
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.75;
+  
+  /* Letter Spacing */
+  --letter-spacing-tight: -0.02em;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 0.02em;
+  
+  /* ============================================
+     SPACING - 8px Base Unit System
+     ============================================ */
+  
+  --space-0: 0;
+  --space-xs: 0.25rem;   /* 4px */
+  --space-sm: 0.5rem;    /* 8px */
+  --space-md: 1rem;      /* 16px */
+  --space-lg: 1.5rem;    /* 24px */
+  --space-xl: 2rem;      /* 32px */
+  --space-2xl: 2.5rem;   /* 40px */
+  --space-3xl: 3rem;     /* 48px */
+  --space-4xl: 4rem;     /* 64px */
+  
+  /* ============================================
+     SIZING
+     ============================================ */
+  
+  --header-height: 56px;
+  --max-width: 1100px;
+  --max-width-sm: 480px;
+  
+  /* Touch targets (minimum 44px) */
+  --touch-target: 44px;
+  
+  /* ============================================
+     BORDER RADIUS
+     ============================================ */
+  
+  --radius-none: 0;
+  --radius-sm: 0.375rem;   /* 6px */
+  --radius-md: 0.625rem;   /* 10px */
+  --radius-lg: 1rem;       /* 16px */
+  --radius-xl: 1.5rem;     /* 24px */
+  --radius-full: 9999px;   /* Full circle */
+  
+  /* ============================================
+     SHADOWS
+     ============================================ */
+  
+  --shadow-none: none;
+  --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+  --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.1);
+  
+  /* For cards and elevated elements */
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.1);
+  
+  /* ============================================
+     TRANSITIONS & ANIMATIONS
+     ============================================ */
+  
+  --transition-fast: 150ms ease;
+  --transition-normal: 200ms ease;
+  --transition-slow: 300ms ease;
+  
+  --easing-ease: ease;
+  --easing-ease-in: ease-in;
+  --easing-ease-out: ease-out;
+  --easing-ease-in-out: ease-in-out;
+  --easing-linear: linear;
+  
+  /* ============================================
+     BREAKPOINTS
+     ============================================ */
+  
+  /* Mobile First Approach */
+  /* 375px - Phone */
+  /* 768px - Tablet */
+  /* 1024px - Desktop */
+  /* 1280px - Large Desktop */
+  
+  /* ============================================
+     Z-INDEX SCALE
+     ============================================ */
+  
+  --z-dropdown: 100;
+  --z-sticky: 20;
+  --z-fixed: 30;
+  --z-modal-backdrop: 40;
+  --z-modal: 50;
+  --z-notification: 60;
+  
+  /* ============================================
+     OPACITY
+     ============================================ */
+  
+  --opacity-disabled: 0.5;
+  --opacity-hover: 0.95;
+  --opacity-active: 0.9;
+}
+
+/* ============================================
+   LIGHT MODE (DEFAULT)
+   ============================================ */
+
+[data-theme="light"] {
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-border: #e2e8f0;
+  --color-text: #0f172a;
+  --color-text-muted: #64748b;
+  --color-text-light: #94a3b8;
+}
+
+/* ============================================
+   DARK MODE (FUTURE - FOR BATTERY SAVING)
+   ============================================ */
+
+[data-theme="dark"] {
+  --color-bg: #0f172a;
+  --color-surface: #1e293b;
+  --color-border: #334155;
+  --color-text: #f1f5f9;
+  --color-text-muted: #cbd5e1;
+  --color-text-light: #94a3b8;
+  
+  --color-primary-light: #60a5fa;
+  --color-accent-light: #22c55e;
+}
+
+/* ============================================
+   GLOBAL RESET & DEFAULTS
+   ============================================ */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  min-height: 100vh;
+  
+  /* Mobile optimizations */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+/* ============================================
+   TYPOGRAPHIC SCALE
+   ============================================ */
+
+h1 {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  margin-bottom: var(--space-md);
+}
+
+h2 {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  margin-bottom: var(--space-md);
+}
+
+h3 {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-normal);
+  margin-bottom: var(--space-sm);
+}
+
+h4, h5, h6 {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  margin-bottom: var(--space-sm);
+}
+
+p {
+  margin-bottom: var(--space-md);
+  line-height: var(--line-height-normal);
+}
+
+small {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* ============================================
+   UTILITY CLASSES
+   ============================================ */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.container {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 var(--space-md);
+  width: 100%;
+}
+
+/* ============================================
+   RESPONSIVE TEXT
+   ============================================ */
+
+@media (max-width: 600px) {
+  h1 {
+    font-size: var(--font-size-2xl);
+  }
+  
+  h2 {
+    font-size: var(--font-size-xl);
+  }
+  
+  body {
+    font-size: 16px; /* Prevent zoom on input focus */
+  }
+}
+
+/* ============================================
+   MOTION PREFERENCES
+   ============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================
+   PRINT STYLES
+   ============================================ */
+
+@media print {
+  body {
+    background: white;
+  }
+  
+  a {
+    text-decoration: underline;
+  }
+}
+

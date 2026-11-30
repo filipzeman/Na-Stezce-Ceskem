@@ -1,0 +1,332 @@
+.guide-itinerary {
+  display: contents;
+}
+
+:where(.guide-itinerary) {
+  .intro-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .intro-text h1 {
+    margin-bottom: 1rem;
+    font-size: 1.2rem;
+  }
+
+  .intro-text p {
+    font-size: 0.85rem;
+    color: var(--color-text);
+  }
+
+  .geo-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .geo-status {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+  }
+
+  .filter-bar {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 30;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    background: var(--color-bg); /* default */
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease;
+    height: var(--header-height);
+    @media (min-width: 768px) {
+      top: var(--header-height);
+    }
+  }
+
+  /* sticky state */
+  .filter-bar.is-sticky {
+    background: var(--color-surface);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+  }
+
+  .filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-bar-inner.container {
+    display: flex;
+    max-width: var(--max-width);
+    margin: 0 auto;
+    gap: 0.8rem;
+    width: 100%;
+    padding: 12px 16px;
+  }
+
+  /* ICON BUTTON */
+  .filter-icon {
+    flex: 0 0 auto;
+
+    width: 36px;
+    height: 36px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 10px;
+
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+
+    color: var(--color-text);
+  }
+
+  /* ACTIVE */
+  .filter-icon.active {
+    background: var(--color-primary);
+    color: white;
+    border-color: var(--color-primary);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+
+    svg {
+      color: var(--color-surface);
+    }
+  }
+
+  /* TOUCH */
+  .filter-icon:active {
+    transform: scale(0.95);
+  }
+
+  /* SNAP (nice UX) */
+  .filter-bar {
+    scroll-snap-type: x mandatory;
+  }
+
+  .filter-icon {
+    scroll-snap-align: start;
+  }
+
+  /* POINTS */
+  .points.container {
+    display: flex;
+    flex-direction: column;
+    padding-left: 20px;
+  }
+
+  .points-ssr {
+    display: contents;
+  }
+
+  /* Mirrors PointCard's .item layout so the offline (React island) list matches the online one */
+  .item {
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    gap: 1rem;
+    position: relative;
+    align-content: center;
+  }
+
+  .item::before {
+    position: absolute;
+    content: "";
+    left: -2px;
+    top: 0.9rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: white;
+    border: 2px solid var(--color-text-muted);
+    z-index: 2;
+  }
+
+  .item::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 1.1rem;
+    bottom: -1rem;
+    width: 2px;
+    background: #747474;
+    z-index: 1;
+  }
+
+  .item.last::after {
+    display: none;
+  }
+
+  .item .km {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--color-text-muted);
+    text-align: right;
+    padding-left: 1rem;
+    padding-top: 0.4rem;
+  }
+
+  .item .content {
+    display: flex;
+    flex-direction: column;
+    padding: 0.4rem 0;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+
+  .item .name {
+    font-weight: 600;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .item.active {
+    background: rgba(47, 133, 90, 0.05);
+    border-radius: 10px;
+  }
+
+  .guide-point-card.item.active::before {
+    width: 14px;
+
+    height: 14px;
+
+    background: var(--color-accent);
+
+    border: 3px solid white;
+
+    box-shadow: 0 0 0 3px var(--color-accent);
+
+    transform: scale(1.1);
+    top: 0.6rem;
+    left: -5px;
+
+    transition: all 0.2s ease;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0% {
+      box-shadow: 0 0 0 0 rgba(47, 133, 90, 0.4);
+    }
+
+    70% {
+      box-shadow: 0 0 0 6px rgba(47, 133, 90, 0);
+    }
+
+    100% {
+      box-shadow: 0 0 0 0 rgba(47, 133, 90, 0);
+    }
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+:where(.guide-itinerary) {
+  .guide-point-card.item {
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    gap: 1rem;
+    position: relative;
+    align-content: center;
+  }
+
+  /* DOT (anchor point) */
+  .guide-point-card.item::before {
+    position: absolute;
+    content: "";
+    left: -2px;
+    top: 0.9rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: white;
+    border: 2px solid var(--color-text-muted);
+    z-index: 2;
+  }
+
+  /* LINE SEGMENT */
+  .guide-point-card.item::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 1.1rem;
+    bottom: -1rem;
+    width: 2px;
+    background: var(--line-color, #747474);
+    z-index: 1;
+  }
+
+  .guide-point-card.item.navigation::after {
+    width: 3px;
+    left: 3px;
+  }
+
+  /* last item → no segment */
+  .guide-point-card.item.last::after {
+    display: none;
+  }
+
+  /* KM */
+  .guide-point-card .km {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--color-text-muted);
+    text-align: right;
+    padding-left: 1rem;
+    padding-top: 0.4rem;
+
+    &.no-accent {
+      color: var(--color-text);
+    }
+  }
+
+  /* CONTENT */
+  .guide-point-card .content {
+    display: flex;
+    flex-direction: column;
+    padding: 0.4rem 0;
+    align-items: flex-start;
+  }
+
+  /* NAME */
+  .guide-point-card .name {
+    font-weight: 600;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  /* ICONS */
+  .guide-point-card .icons-wrapper {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .info-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    @media (min-width: 768px) {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+  }
+
+  .info-item {
+    display: flex;
+
+    span:first-child {
+      margin-right: 1rem;
+    }
+  }
+}

@@ -31,9 +31,8 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
           <strong>✅ Co získáte:</strong>
           <ul>
             <li>Rychlý přístup z domovské obrazovky</li>
-            <li>Funguje bez internetu</li>
-            <li>Automatické aktualizace</li>
-            <li>Stejné funkce jako webová verze</li>
+            <li>Stažený itinerář a textové detaily bez internetu</li>
+            <li>Upozornění na novou verzi průvodce</li>
           </ul>
         </div>
       </section>
@@ -85,16 +84,16 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
       <section class="content-section">
         <h2>Co funguje offline</h2>
         <p>
-          Aplikace automaticky cachuje všechny potřebné data při prvním načtení. V offline režimu
-          máte k dispozici:
+          Klepněte na ikonu stažení v záhlaví, zvolte <strong>Stáhnout průvodce</strong> a počkejte,
+          až se zobrazí stav <strong>Staženo</strong>. Průvodce lze stáhnout i přímo v prohlížeči.
         </p>
 
         <div class="feature-grid">
           <div class="feature-item">
             <div class="feature-icon">✅</div>
             <div>
-              <strong>Kompletní itinerář</strong><br />
-              Všechny body na trase s detaily
+              <strong>Itinerář a detaily</strong><br />
+              Body ze stažené verze, poznámky, kontakty a otevírací doba
             </div>
           </div>
 
@@ -109,15 +108,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
           <div class="feature-item">
             <div class="feature-icon">✅</div>
             <div>
-              <strong>Obrázky bodů</strong><br />
-              Pokud byly načtené předem
-            </div>
-          </div>
-
-          <div class="feature-item">
-            <div class="feature-icon">❌</div>
-            <div>
-              <strong>Nové obrázky</strong><br />
+              <strong>Fotogalerie a mapa</strong><br />
               Vyžaduje internetové připojení
             </div>
           </div>
@@ -125,22 +116,17 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
       </section>
 
       <section class="content-section">
-        <h2>Jak aplikace funguje offline</h2>
+        <h2>Aktualizace a odebrání průvodce</h2>
         <p>
-          <strong>Service Worker</strong> je technologie, která umožňuje webovým aplikacím fungovat offline.
-          Automaticky stahuje a ukládá data do prohlížeče.
+          Po připojení k internetu aplikace ověří, zda je dostupná nová verze. Můžete také zvolit
+          <strong>Ověřit aktualizaci</strong>. Nová data uložíte tlačítkem
+          <strong>Aktualizovat průvodce</strong>. Uloženého průvodce odeberete tlačítkem
+          <strong>Smazat</strong>.
         </p>
 
-        <h3>Proces načítání:</h3>
-        <ol>
-          <li><strong>První návštěva:</strong> Stahují se všechna data a obrázky</li>
-          <li><strong>Offline režim:</strong> Aplikace funguje z cache</li>
-          <li><strong>Online návrat:</strong> Automaticky se synchronizují změny</li>
-        </ol>
-
         <div class="tip-box">
-          <strong>💡 Tip:</strong> Před výletem si aplikaci otevřete na Wi-Fi, aby se všechna data stáhla.
-          Pak funguje spolehlivě offline.
+          <strong>Tip před výletem:</strong> Průvodce stáhněte na Wi-Fi a zkuste otevřít itinerář
+          s vypnutým připojením.
         </div>
       </section>
 
@@ -155,8 +141,8 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 
         <h3>Data se nenačítá offline</h3>
         <p>
-          Vymažte cache prohlížeče a načtěte aplikaci znovu s internetem. Service Worker potřebuje
-          první načtení s připojením.
+          Připojte se k internetu, otevřete itinerář a ověřte stav průvodce. Pokud stažený průvodce
+          chybí, stáhněte jej ve stejném prohlížeči nebo aplikaci, ve které jej budete používat.
         </p>
 
         <h3>Aplikace nejde spustit</h3>

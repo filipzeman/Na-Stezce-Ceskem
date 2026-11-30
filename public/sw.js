@@ -1,144 +1,157 @@
-const CACHE_NAME = "stezka-v3";
+const BUILD = null /* OFFLINE_BUILD */;
+const SHELL_PREFIX = "stezka-guide-shell-";
+const LEGACY_PREFIX = "stezka-app-shell-";
+const FALLBACK_PREFIX = "stezka-fallback-";
+const shellName = SHELL_PREFIX + BUILD.version;
+const fallbackName = FALLBACK_PREFIX + BUILD.version;
+const manifestKey = "/offline-package-manifest";
 
-// This block will be replaced at build time with all unique detail pages
-const CORE_ASSETS = [
-  "/",
-  "/caste-dotazy",
-  "/o-projektu",
-  "/mapa",
-  "/blog",
-  "/itinerar",
-  "/itinerar?filtr=vse",
-  "/itinerar?filtr=ubytovani",
-  "/itinerar?filtr=obcerstveni",
-  "/itinerar?filtr=navigace",
-  "/itinerar?filtr=doprava",
-  "/itinerar?filtr=turisticke_cile",
-  "/itinerar?filtr=ostatni",
-  "/api/points.json",
-  // DETAIL PAGES (injected at build time)
-    "/bod/zdroj-vody-potok",
-  "/bod/turisticky-pristresek-skritka-frymbulina",
-  "/bod/vyhlidkove-misto",
-  "/bod/rozcestnik-dlouhe",
-  "/bod/turisticky-pristresek",
-  "/bod/rozcestnik-nad-belovsi-czpl",
-  "/bod/rozcestnik-brzozowie-pl",
-  "/bod/ceska-cermna",
-  "/bod/novy-hradek",
-  "/bod/rozcestnik-nad-ceskou-cermnou",
-  "/bod/sibenik",
-  "/bod/turisticky-pristresek-u-metuje",
-  "/bod/parkoviste",
-  "/bod/hranicni-prechod-beloves",
-  "/bod/rozcestnik-pod-kasparkou",
-  "/bod/turisticka-chata-muflonka",
-  "/bod/zdroj-vody-studanka",
-  "/bod/vyznamny-strom-sarbochova-lipa",
-  "/bod/kriz",
-  "/bod/turisticky-pristresek-nad-ceskou-cermnou",
-  "/bod/rozcestnik-dlouhe-czpl",
-  "/bod/obec-taszow",
-  "/bod/olesnice",
-  "/bod/rozcestnik-klimsak",
-  "/bod/turisticky-pristresek-nad-olesnici",
-  "/bod/vrchol-ostruznik",
-  "/bod/velke-porici",
-  "/bod/nabijeci-stanice",
-  "/bod/muzeum-svetelnych-reklam",
-  "/bod/rozcestnik-male-porici",
-  "/bod/velka-destna",
-  "/bod/serlich-sedlo",
-  "/bod/pristresek",
-  "/bod/serlich",
-  "/bod/rozcestnik-pod-jelenkou-sedlo",
-  "/bod/valinuv-pramen",
-  "/bod/rozcestnik-pod-homoli",
-  "/bod/vrchol-tetrevec",
-  "/bod/kacencin-senk-pod-homoli",
-  "/bod/vrchol-homole",
-  "/bod/vrchol-u-kunstatske-kaple",
-  "/bod/kunstatska-kaple",
-  "/bod/peticesti",
-  "/bod/vrchol-komari-vrch",
-  "/bod/rozcestnik-mezivrsi-anenska",
-  "/bod/zastavka-bus-mezivrsi",
-  "/bod/kaplicka",
-  "/bod/vyhlidkove-misto-nad-neratovem",
-  "/bod/neratov",
-  "/bod/rozcestnik-vrchmezi",
-  "/bod/vrchmezi",
-  "/bod/rozcestnik-k-prameni-bele",
-  "/bod/rozcestnik-polomsky-kopec"
-
-];
-
-// install → pre-cache
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
-  event.waitUntil(
-    (async () => {
-      const cache = await caches.open(CACHE_NAME);
-      let completed = 0;
-      const total = CORE_ASSETS.length;
-      for (const url of CORE_ASSETS) {
-        try {
-          const response = await fetch(url);
-          if (response.ok) {
-            await cache.put(url, response.clone());
-          }
-        } catch (e) {}
-        completed++;
-        // Progress message
-        self.clients.matchAll().then((clients) => {
-          clients.forEach((client) =>
-            client.postMessage({ type: "offline-progress", completed, total })
-          );
-        });
-      }
-      // All done
-      self.clients.matchAll().then((clients) => {
-        clients.forEach((client) =>
-          client.postMessage({ type: "offline-ready" })
-        );
-      });
-    })()
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(fallbackName);
+    await cache.add(new Request(BUILD.fallback, { cache: "reload" }));
+    await self.skipWaiting();
+  })());
 });
 
-// activate
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter((key) => key === "stezka-v3" || (key.startsWith(FALLBACK_PREFIX) && key !== fallbackName))
+      .map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-// fetch
+async function getShellNames() {
+  return (await caches.keys()).filter((key) => key.startsWith(SHELL_PREFIX) || key.startsWith(LEGACY_PREFIX)).reverse();
+}
 
-// Network-first, cache-fallback fetch handler
+async function completeShell(name) {
+  if (!(await caches.has(name))) return null;
+  const cache = await caches.open(name);
+  const manifest = await cache.match(manifestKey);
+  if (!manifest && !name.startsWith(LEGACY_PREFIX)) return null;
+  const assets = manifest ? await manifest.json() : [BUILD.shell];
+  // Before on-demand downloads, the previous worker installed its whole shell together.
+  const entries = await Promise.all(assets.map((asset) => cache.match(asset)));
+  return entries.every(Boolean) ? cache : null;
+}
+
+async function findShell(guide) {
+  const names = await getShellNames();
+  if (guide.shellVersion) return completeShell(SHELL_PREFIX + guide.shellVersion);
+  // A legacy guide has no shell version. Prefer its previous cache to a staged replacement.
+  for (const name of names.filter((key) => key.startsWith(LEGACY_PREFIX))) {
+    const cache = await completeShell(name);
+    if (cache) return cache;
+  }
+  return null;
+}
+
+async function prepareShell(signal) {
+  if (await completeShell(shellName)) return;
+  const cache = await caches.open(shellName);
+  await cache.addAll(BUILD.assets.map((asset) => new Request(asset, { cache: "reload", signal })));
+  signal.throwIfAborted();
+  for (const asset of BUILD.assets) {
+    const expected = asset.endsWith(".js") ? "javascript" : asset.endsWith(".css") ? "text/css"
+      : asset === BUILD.shell ? "text/html" : null;
+    const response = await cache.match(asset);
+    if (!response || (expected && !response.headers.get("content-type")?.includes(expected))) {
+      throw new Error("Invalid offline asset: " + asset);
+    }
+  }
+  await cache.put(manifestKey, Response.json(BUILD.assets));
+}
+
+function readSavedGuide() {
+  return new Promise((resolve) => {
+    const open = indexedDB.open("na-stezce-offline", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("guide");
+    open.onerror = () => resolve(null);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction("guide", "readonly");
+      const request = tx.objectStore("guide").get("current");
+      request.onsuccess = () => resolve(request.result ?? null);
+      request.onerror = () => resolve(null);
+      db.close();
+    };
+  });
+}
+
+self.addEventListener("message", (event) => {
+  const port = event.ports[0];
+  const type = event.data?.type;
+  if (!port || !["CHECK_OFFLINE_SHELL", "GET_OFFLINE_SHELL_STATUS", "PING_OFFLINE_WORKER", "PREPARE_OFFLINE_SHELL", "CLEAN_GUIDE_SHELLS", "REMOVE_GUIDE_SHELLS"].includes(type)) return;
+  const controller = new AbortController();
+  port.onmessage = () => controller.abort();
+  event.waitUntil((async () => {
+    try {
+      if (type === "PING_OFFLINE_WORKER") {
+        port.postMessage(true);
+        return;
+      }
+      if (type === "PREPARE_OFFLINE_SHELL") {
+        await prepareShell(controller.signal);
+        port.postMessage(BUILD.version);
+        return;
+      }
+      if (type === "CLEAN_GUIDE_SHELLS") {
+        // Keep one previous shell for tabs already rendering that build.
+        const older = (await getShellNames()).filter((name) => name !== shellName);
+        await Promise.all(older.slice(1).map((name) => caches.delete(name)));
+        port.postMessage(true);
+        return;
+      }
+      if (type === "REMOVE_GUIDE_SHELLS") {
+        if (!(await readSavedGuide())) await Promise.all((await getShellNames()).map((name) => caches.delete(name)));
+        port.postMessage(true);
+        return;
+      }
+      const guide = await readSavedGuide();
+      const ready = Boolean(guide && await findShell(guide));
+      port.postMessage(type === "CHECK_OFFLINE_SHELL" ? ready
+        : ready && (guide.shellVersion === BUILD.version ? "current" : "previous"));
+    } catch {
+      port.postMessage(false);
+    } finally {
+      port.close();
+    }
+  })());
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE_NAME);
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+
+  if (request.mode === "navigate") {
+    const path = url.pathname.replace(/\/$/, "") || "/";
+    if (/^\/(admin|api|auth)(\/|$)/.test(path)) return;
+    event.respondWith((async () => {
       try {
-        // Try network first
         const response = await fetch(request);
-        // Optionally update cache for navigations and core assets
-        if (request.method === "GET" && (request.mode === "navigate" || CORE_ASSETS.includes(new URL(request.url).pathname))) {
-          cache.put(request, response.clone());
-        }
-        return response;
-      } catch (err) {
-        // If offline, fallback to cache
-        const cached = await cache.match(request, { ignoreSearch: true });
-        if (cached) return cached;
-        // For navigations, fallback to root
-        if (request.mode === "navigate") {
-          const fallback = await cache.match("/");
-          if (fallback) return fallback;
-          return new Response("Offline", { status: 503, statusText: "Offline" });
-        }
-        return new Response("", { status: 503 });
+        if (![502, 503, 504].includes(response.status)) return response;
+      } catch { /* The network is unavailable. */ }
+      const guide = await readSavedGuide();
+      if (guide) {
+        const shell = await (await findShell(guide))?.match(BUILD.shell);
+        if (shell) return shell;
       }
-    })()
-  );
+      const fallback = await caches.match(BUILD.fallback, { cacheName: fallbackName });
+      return fallback ?? new Response("Tato stránka není dostupná bez připojení.");
+    })());
+  } else if (!url.search && (BUILD.assets.includes(url.pathname) || url.pathname.startsWith("/_astro/"))) {
+    event.respondWith((async () => {
+      for (const name of await getShellNames()) {
+        if (!name.startsWith(LEGACY_PREFIX) && !(await caches.match(manifestKey, { cacheName: name }))) continue;
+        const cached = await caches.match(request, { cacheName: name });
+        if (cached) return cached;
+      }
+      return fetch(request);
+    })());
+  }
 });

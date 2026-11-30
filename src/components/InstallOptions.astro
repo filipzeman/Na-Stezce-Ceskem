@@ -1,0 +1,16 @@
+<div id="pwa-install-options" hidden>
+  <button id="pwa-install" type="button" class="btn btn-secondary" hidden>Nainstalovat aplikaci</button>
+  <details id="pwa-ios-install" hidden>
+    <summary>Jak přidat aplikaci na plochu</summary>
+    <p>V Safari klepněte na Sdílet a potom na Přidat na plochu.</p>
+  </details>
+</div>
+
+<style>
+  div:not([hidden]) {
+    margin-top: var(--space-md);
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--color-border);
+  }
+  [hidden] { display: none; }
+</style>

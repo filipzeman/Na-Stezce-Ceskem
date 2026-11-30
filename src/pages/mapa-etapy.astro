@@ -2,19 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Icon from "../components/Icon.astro";
 
-const maps = {
-  main: "https://mapy.com/s/fevazepaka",
-  ubytovani: "https://mapy.cz/...",
-  obcerstveni: "https://mapy.cz/...",
-  doprava: "https://mapy.cz/...",
-};
-
-const filters = [
-  { key: "main", label: "Trasa", icon: "Route" },
-  { key: "ubytovani", label: "Ubytování", icon: "Bed" },
-  { key: "obcerstveni", label: "Občerstvení", icon: "Utensils" },
-  { key: "doprava", label: "Doprava", icon: "BusFront" },
-];
+const mapUrl = "https://mapy.com/s/fevazepaka";
 ---
 
 <BaseLayout title="Mapa | Na Stezce Českem">
@@ -28,22 +16,9 @@ const filters = [
           href="https://mapy.cz/"
           target="_blank">Mapy.cz</a
         >.
-        <!-- Přepínejte mezi vrstvami podle potřeby. -->
       </p>
     </div>
   </section>
-
-  <!-- FILTERS -->
-  <!-- <section class="container map-filters">
-    {
-      filters.map((f, i) => (
-        <button class={`filter ${i === 0 ? "active" : ""}`} data-map={f.key}>
-          <Icon name={f.icon} size={16} />
-          <span>{f.label}</span>
-        </button>
-      ))
-    }
-  </section> -->
 
   <!-- MAP -->
   <section class="container map-section">
@@ -54,11 +29,11 @@ const filters = [
           <span>Aktivovat mapu</span>
         </div>
       </div>
-      <iframe id="map-frame" src={maps.main} loading="lazy" allowfullscreen></iframe>
+      <iframe id="map-frame" src={mapUrl} loading="lazy" allowfullscreen></iframe>
     </div>
 
     <div class="map-actions">
-      <a id="map-link" href={maps.main} target="_blank" class="btn btn-secondary">
+      <a id="map-link" href={mapUrl} target="_blank" class="btn btn-secondary">
         Otevřít v Mapy.cz
       </a>
     </div>
@@ -66,38 +41,12 @@ const filters = [
 </BaseLayout>
 
 <script>
-  const maps = {
-    main: "https://mapy.cz/...",
-    ubytovani: "https://mapy.cz/...",
-    obcerstveni: "https://mapy.cz/...",
-    doprava: "https://mapy.cz/...",
-  };
-
-  const frame = document.getElementById("map-frame") as HTMLIFrameElement | null;
-  const link = document.getElementById("map-link") as HTMLAnchorElement | null;
-  const buttons = document.querySelectorAll(".filter");
-
-  buttons.forEach((btn) => {
-    const button = btn as HTMLElement;
-    button.addEventListener("click", () => {
-      const key = button.dataset.map as keyof typeof maps;
-
-      // active state
-      buttons.forEach((b) => (b as HTMLElement).classList.remove("active"));
-      button.classList.add("active");
-
-      // update map
-      if (frame) frame.src = maps[key];
-      if (link) link.href = maps[key];
-    });
-  });
-
   const overlay = document.getElementById("map-overlay") as HTMLElement | null;
-  const frame2 = document.getElementById("map-frame") as HTMLIFrameElement | null;
+  const frame = document.getElementById("map-frame") as HTMLIFrameElement | null;
 
-  if (overlay && frame2) {
+  if (overlay && frame) {
     overlay.addEventListener("click", () => {
-      frame2.style.pointerEvents = "auto";
+      frame.style.pointerEvents = "auto";
       overlay.classList.add("hidden");
       setTimeout(() => {
         overlay.style.display = "none";
@@ -107,34 +56,6 @@ const filters = [
 </script>
 
 <style>
-  .map-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 1rem;
-  }
-
-  .filter {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-
-    padding: 8px 12px;
-    border-radius: 999px;
-
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-    color: var(--color-text);
-
-    font-size: 0.9rem;
-  }
-
-  .filter.active {
-    background: var(--color-primary);
-    color: white;
-    border-color: var(--color-primary);
-  }
-
   .map-section {
     display: flex;
     flex-direction: column;
