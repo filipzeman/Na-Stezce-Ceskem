@@ -130,7 +130,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     const path = url.pathname.replace(/\/$/, "") || "/";
-    if (/^\/(admin|api|auth|test-upload)(\/|$)/.test(path)) return;
+    if (/^\/(admin|api|auth)(\/|$)/.test(path)) return;
     event.respondWith((async () => {
       try {
         const response = await fetch(request);
