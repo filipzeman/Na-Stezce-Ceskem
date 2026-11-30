@@ -1,4 +1,5 @@
 import type { ItineraryPoint } from "../types/point";
+import type { PointDetails } from "../types/pointDetails";
 import { groupPointsByLocation } from "./groupPoints";
 
 export const itineraryFilters = [
@@ -22,4 +23,22 @@ export function getDetailSections<T extends ItineraryPoint>(points: T[]) {
     title: label,
     points: points.filter((point) => point.category === key),
   })).filter((section) => section.points.length);
+}
+
+export function getDetailServices<T extends ItineraryPoint>(
+  points: T[],
+  readDetails: (id: string) => PointDetails | undefined,
+) {
+  return points.map((point) => {
+    const details = readDetails(point.id);
+    return {
+      ...point,
+      phone: details?.phone ?? null,
+      email: details?.email ?? null,
+      website: details?.website ?? null,
+      opening_info: details?.opening_info ?? null,
+      note: details?.note ?? null,
+      hikers_welcome: details?.hikers_welcome ?? false,
+    };
+  });
 }

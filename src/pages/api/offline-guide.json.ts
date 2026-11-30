@@ -9,24 +9,26 @@ async function exportGuide() {
   const supabase = getSupabase();
   const limit = 500;
 
-  async function readPages<T>(table: string, columns: string, order: string) {
+  async function readPages<T>(table: string, columns: string, order?: string) {
     const rows: T[] = [];
     for (let offset = 0; ; offset += limit) {
-      const { data, error } = await supabase.from(table).select(columns).eq("active", true)
-        .order(order).range(offset, offset + limit - 1);
+      const query = supabase.from(table).select(columns).eq("active", true);
+      const { data, error } = await (order ? query.order(order) : query).range(offset, offset + limit - 1);
       if (error) throw new Error(`Offline guide export failed for ${table}: ${error.message}`);
       rows.push(...(data as unknown as T[]));
       if (data.length < limit) return rows;
     }
   }
 
-  const [points, details] = await Promise.all([
+  const [points, details, detailOrder] = await Promise.all([
     readPages<ItineraryPoint>("points",
-      "id,km,category,type,latitude,longitude,location_id,location_name,point_name",
-      "id"),
+      "id,km,category,type,latitude,longitude,location_id,location_name,point_name,navigation_color,phone,email,website,opening_info,note",
+      "km"),
     readPages<PointDetails>("point_details",
       "point_id,location_id,location_name,phone,email,website,opening_info,note,hikers_welcome,active",
       "point_id"),
+    // Detail pages use the source order, which can differ from itinerary order.
+    readPages<Pick<ItineraryPoint, "id">>("points", "id"),
   ]);
 
   const ids = new Set(points.map(({ id }) => id));
@@ -34,7 +36,11 @@ async function exportGuide() {
     details.filter(({ point_id }) => ids.has(point_id)).map((detail) => [detail.point_id, detail]),
   );
   const locations = new Map<string, { pointIds: string[] }>();
-  for (const point of points) {
+  const pointsById = new Map(points.map((point) => [point.id, point]));
+  const orderedIds = new Set([...detailOrder.map(({ id }) => id), ...pointsById.keys()]);
+  for (const id of orderedIds) {
+    const point = pointsById.get(id);
+    if (!point) continue;
     const slug = getPointSlug(point);
     const entry = locations.get(slug) ?? { pointIds: [] };
     entry.pointIds.push(point.id);

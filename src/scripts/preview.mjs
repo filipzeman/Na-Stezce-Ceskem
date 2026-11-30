@@ -1,13 +1,14 @@
 import { createReadStream } from "node:fs";
-import { access, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const output = new URL("../../.vercel/output/", import.meta.url);
 const entry = new URL("functions/_render.func/dist/server/entry.mjs", output);
+let builtEntry;
 try {
-  await access(entry);
+  builtEntry = await stat(entry);
 } catch {
   console.error("Run npm run build before starting the preview.");
   process.exit(1);
@@ -28,6 +29,12 @@ const contentTypes = {
 
 const server = createServer(async (request, response) => {
   try {
+    const latestEntry = await stat(entry).catch(() => null);
+    if (latestEntry?.mtimeMs !== builtEntry.mtimeMs || latestEntry.ino !== builtEntry.ino) {
+      response.writeHead(409, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+      response.end("The build output changed. Stop this preview and run npm run preview again.");
+      return;
+    }
     const url = new URL(request.url, "http://localhost");
     const pathname = decodeURIComponent(url.pathname);
     if (request.method === "GET" || request.method === "HEAD") {
@@ -56,6 +63,12 @@ const server = createServer(async (request, response) => {
   }
 });
 
-server.listen(Number(process.env.PORT ?? 4321), "127.0.0.1", () => {
+const port = Number(process.env.PORT ?? 4173);
+server.on("error", (error) => {
+  if (error.code !== "EADDRINUSE") throw error;
+  console.error(`Preview port ${port} is already in use. Stop the existing preview or set PORT to a free port.`);
+  process.exitCode = 1;
+});
+server.listen(port, "127.0.0.1", () => {
   console.log(`Preview ready at http://127.0.0.1:${server.address().port}`);
 });

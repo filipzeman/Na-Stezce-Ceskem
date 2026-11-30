@@ -1,12 +1,10 @@
 ---
 import { getSupabase } from "../../lib/supabase";
 import { resolvePointRoute } from "../../utils/getPointsSlug";
-import { getDetailSections } from "../../utils/itinerary";
+import PointDetailView from "../../components/PointDetailView";
+import { getDetailServices } from "../../utils/itinerary";
 import type { Point } from "../../types/point";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import DetailHeader from "../../components/detail/DetailHeader.astro";
-import DetailSection from "../../components/detail/DetailSection.astro";
-import ServiceCard from "../../components/detail/ServiceCard.astro";
 import DetailGallery from "../../components/detail/DetailGallery.astro";
 
 const supabase = getSupabase();
@@ -74,26 +72,11 @@ if (detailsError) {
 const detailsByPointId = new Map((detailsData ?? []).map((details) => [details.point_id, details]));
 
 // Combine points with their details
-const locationPoints = routePoints.map((point) => {
-  const details = detailsByPointId.get(point.id);
-
-  return {
-    ...point,
-
-    phone: details?.phone ?? null,
-    email: details?.email ?? null,
-    website: details?.website ?? null,
-    opening_info: details?.opening_info ?? null,
-    note: details?.note ?? null,
-    hikers_welcome: details?.hikers_welcome ?? false,
-
-    images: details?.images ?? [],
-  };
-});
+const locationPoints = getDetailServices(routePoints, (id) => detailsByPointId.get(id));
 
 // Collect public image URLs
 const imageUrls = locationPoints.flatMap((point) =>
-  (point.images ?? [])
+  (detailsByPointId.get(point.id)?.images ?? [])
     .map((image: string | null) => toPublicImageUrl(image))
     .filter((url: string | null): url is string => Boolean(url))
 );
@@ -104,77 +87,10 @@ console.log("Image URLs:", imageUrls.length);
 // 5. get location info
 const location = locationPoints[0] ?? null;
 
-const sections = getDetailSections(locationPoints);
 ---
 
 <BaseLayout title={`${location?.location_name || location?.point_name} | Orlické hory`}>
-  <main class="container">
-    {
-      location && (
-        <>
-          <DetailHeader location={location} services={locationPoints} />
-          <DetailGallery images={imageUrls} />
-
-          {sections.map((section) => (
-            <DetailSection title={section.title}>
-              {section.points.map((service) => <ServiceCard service={service} point={location} />)}
-            </DetailSection>
-          ))}
-        </>
-      )
-    }
-  </main>
+  <PointDetailView points={locationPoints}>
+    <DetailGallery slot="gallery" images={imageUrls} />
+  </PointDetailView>
 </BaseLayout>
-
-<style>
-  .offline-empty-state {
-    display: flex;
-    justify-content: center;
-    padding: 4rem 1rem;
-  }
-
-  .offline-empty-card {
-    max-width: 680px;
-    width: 100%;
-    padding: 2rem;
-    border-radius: 20px;
-    border: 1px solid rgba(15, 23, 42, 0.1);
-    background: rgba(255, 255, 255, 0.82);
-    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
-  }
-
-  .eyebrow {
-    margin: 0 0 0.75rem;
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    font-weight: 700;
-    color: #4f46e5;
-  }
-
-  .offline-empty-card h1 {
-    margin: 0 0 1rem;
-    font-size: clamp(1.8rem, 4vw, 2.8rem);
-    line-height: 1.1;
-  }
-
-  .offline-empty-card p {
-    margin: 0 0 1.25rem;
-    color: rgba(15, 23, 42, 0.75);
-    font-size: 1.02rem;
-    line-height: 1.65;
-  }
-
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0.8rem 1.1rem;
-    border-radius: 999px;
-    background: #0f172a;
-    color: white;
-    text-decoration: none;
-    font-weight: 600;
-  }
-</style>

@@ -1,24 +1,30 @@
 ---
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
-import InstallBanner from "../components/InstallBanner.astro";
-import OfflineGuideStatus from "../components/OfflineGuideStatus.astro";
 import "../styles/globals.css";
 import "../styles/tokens.css";
 import "../styles/utilities.css";
 
 import { getSettingsObject } from "../lib/settings.ts";
 
-const settings = await getSettingsObject();
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  settings?: Record<string, string>;
+  offlineShell?: boolean;
+}
+
+const settings = Astro.props.settings ?? await getSettingsObject();
 
 const {
   title = settings.title || "Na Stezce Českem | Orlické hory",
   description = settings.description ||
     "Digitální průvodce etapou Orlické hory - Na Stezce Českem.",
   image = settings.image || "images/hero.jpg",
+  offlineShell = false,
 } = Astro.props;
 
-const showInstall = ["/", "/itinerar", "/itinerar/"].includes(Astro.url.pathname);
 const canonicalURL = new URL(Astro.url.pathname, Astro.site || "https://orlicke-hory.vercel.app");
 ---
 
@@ -58,11 +64,8 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || "https://orlicke-
     <link rel="manifest" href="/manifest.webmanifest" />
   </head>
 
-  <body>
+  <body data-offline-shell={offlineShell ? "" : undefined}>
     <Header settings={settings} />
-    {showInstall && <InstallBanner />}
-    {showInstall && <OfflineGuideStatus />}
-    <p id="pwa-connection-notice" class="container" role="status" hidden></p>
     <main class="page">
       <slot />
     </main>

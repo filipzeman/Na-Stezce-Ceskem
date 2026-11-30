@@ -1,160 +1,161 @@
-<section class="container">
-  <div class="offline-guide-status" id="offline-guide-status" data-state="empty">
-    <div class="offline-guide-copy">
-      <div class="offline-guide-heading">
-        <strong>Offline průvodce</strong>
-        <span class="offline-guide-badge" id="offline-guide-badge">Není stažen</span>
-      </div>
-      <span id="offline-guide-message" role="status">Stáhněte si průvodce pro používání bez internetu.</span>
-      <span class="offline-guide-updated" id="offline-guide-updated">Zatím nebylo staženo</span>
-    </div>
+﻿---
+import Icon from "./Icon.astro";
+import InstallOptions from "./InstallOptions.astro";
+---
 
-    <div class="offline-guide-actions">
-      <button class="offline-guide-button primary" id="download-guide-button" type="button" disabled>
-        Stáhnout průvodce
-      </button>
-      <button class="offline-guide-button secondary" id="check-guide-button" type="button" hidden>Ověřit aktualizaci</button>
-      <button class="offline-guide-button secondary" id="cancel-guide-button" type="button" hidden>Zrušit stahování</button>
-      <button class="offline-guide-button secondary" id="remove-guide-button" type="button" hidden>
-        Smazat
-      </button>
-    </div>
+<button
+  id="guide-toggle"
+  class="guide-toggle"
+  type="button"
+  aria-haspopup="dialog"
+  aria-controls="guide-dialog"
+  aria-label="Offline průvodce"
+>
+  <Icon name="Download" size={20} noBackground notInteractive />
+  <span class="guide-indicator" aria-hidden="true"></span>
+</button>
+
+<dialog id="guide-dialog" aria-labelledby="guide-title">
+  <div class="guide-dialog-heading">
+    <h2 id="guide-title">Offline průvodce</h2>
+    <form method="dialog">
+      <button type="submit" class="guide-close" aria-label="Zavřít průvodce" autofocus>×</button>
+    </form>
   </div>
-</section>
+  <div class="guide-copy" role="status">
+    <strong id="guide-label"></strong>
+    <p id="guide-message"></p>
+  </div>
+  <p id="guide-date" class="guide-date" hidden></p>
+  <div class="guide-actions">
+    <button id="guide-download" type="button" class="btn btn-primary" hidden
+      >Stáhnout průvodce</button
+    >
+    <button id="guide-cancel" type="button" class="btn btn-secondary" hidden
+      >Zrušit stahování</button
+    >
+    <button id="guide-check" type="button" class="btn btn-secondary" hidden
+      >Ověřit aktualizaci</button
+    >
+    <button id="guide-remove" type="button" class="btn btn-secondary" disabled
+      >Smazat průvodce</button
+    >
+  </div>
+  <InstallOptions />
+</dialog>
 
 <style>
-  .offline-guide-status {
-    max-width: 1200px;
-    margin: 1rem auto 0;
-    padding: 16px 18px;
-    border: 1px solid var(--color-border, rgba(15, 23, 42, 0.12));
-    background: var(--color-surface, #ffffff);
-    border-radius: 12px;
+  .guide-toggle,
+  .guide-close {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .guide-toggle {
+    position: relative;
+    order: 1;
+  }
+  .guide-close {
+    font-size: 1.5rem;
+  }
+  .guide-toggle:hover,
+  .guide-close:hover {
+    background: var(--color-bg);
+  }
+  .guide-toggle:focus-visible,
+  .guide-close:focus-visible {
+    outline: 2px solid var(--color-primary);
+  }
+
+  .guide-indicator {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--color-surface);
+    border-radius: 50%;
+    background: var(--color-text-muted);
+  }
+  [data-state="ready"] .guide-indicator {
+    background: var(--color-accent);
+  }
+  [data-state="update-available"] .guide-indicator {
+    background: #a15c00;
+  }
+  [data-state="error"] .guide-indicator {
+    background: var(--color-danger);
+  }
+  [data-state="downloading"] .guide-indicator {
+    border-color: var(--color-border);
+    border-top-color: var(--color-primary);
+    background: transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-state="downloading"] .guide-indicator {
+      animation: guide-spin 1s linear infinite;
+    }
+  }
+  @keyframes guide-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  dialog {
+    width: min(100% - 2rem, 28rem);
+    max-height: calc(100% - 2rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    padding: var(--space-md);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 15%);
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 35%);
+  }
+  .guide-dialog-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
-    transition:
-      border-color 0.2s ease,
-      box-shadow 0.2s ease,
-      background 0.2s ease;
   }
-
-  .offline-guide-status[data-state="ready"] {
-    border-color: rgba(22, 163, 74, 0.25);
-    box-shadow: 0 8px 20px rgba(22, 163, 74, 0.08);
-    background: rgba(240, 253, 244, 0.9);
+  .guide-dialog-heading h2,
+  .guide-copy p {
+    margin: 0;
   }
-
-  .offline-guide-status[data-state="error"] {
-    border-color: rgba(220, 38, 38, 0.2);
-    background: rgba(254, 242, 242, 0.9);
+  .guide-date {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
   }
-
-  .offline-guide-copy {
+  .guide-actions {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-  }
-
-  .offline-guide-heading {
-    display: flex;
-    align-items: center;
-    gap: 10px;
     flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-top: var(--space-md);
   }
-
-  .offline-guide-copy strong {
-    font-size: 0.95rem;
+  .guide-actions [hidden] {
+    display: none;
   }
-
-  .offline-guide-copy span {
-    color: var(--color-text-muted, #475569);
-    font-size: 0.8rem;
+  .guide-actions button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
   }
-
-  .offline-guide-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.2rem 0.55rem;
-    border-radius: 999px;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    background: rgba(15, 23, 42, 0.06);
-    color: var(--color-text, #0f172a);
-  }
-
-  .offline-guide-badge[data-tone="success"] {
-    background: rgba(22, 163, 74, 0.12);
-    color: #166534;
-  }
-
-  .offline-guide-badge[data-tone="error"] {
-    background: rgba(220, 38, 38, 0.12);
-    color: #991b1b;
-  }
-
-  .offline-guide-updated {
-    color: rgba(15, 23, 42, 0.65);
-    font-size: 0.76rem;
-  }
-
-  .offline-guide-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-
-  .offline-guide-button {
-    border: 1px solid transparent;
-    border-radius: 8px;
-    padding: 0.65rem 0.9rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition:
-      opacity 0.2s ease,
-      transform 0.2s ease;
-  }
-
-  .offline-guide-button:hover {
-    transform: translateY(-1px);
-  }
-
-  .offline-guide-button:disabled {
-    opacity: 0.6;
-    cursor: wait;
-    transform: none;
-  }
-
-  .offline-guide-button.primary {
-    background: var(--color-primary, #0f172a);
-    color: white;
-  }
-
-  .offline-guide-button.secondary {
-    background: transparent;
-    border-color: var(--color-border, rgba(15, 23, 42, 0.12));
-    color: var(--color-text, #0f172a);
-  }
-
-  @media (max-width: 640px) {
-    .offline-guide-status {
-      flex-direction: column;
-      align-items: stretch;
-    }
-
-    .offline-guide-actions {
+  @media (max-width: 600px) {
+    dialog {
       width: 100%;
-      justify-content: stretch;
-    }
-
-    .offline-guide-button {
-      flex: 1 1 0;
+      max-width: 100%;
+      margin: auto 0 0;
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+      padding-bottom: max(var(--space-md), env(safe-area-inset-bottom));
     }
   }
 </style>
@@ -165,149 +166,263 @@
     checkOfflineShell,
     deleteOfflineGuide,
     downloadOfflineGuide,
+    getGuideCheck,
     loadOfflineGuide,
+    OfflineWorkerUnavailableError,
+    type StoredGuide,
   } from "../lib/offlineGuide";
 
-  const status = document.getElementById("offline-guide-status")!;
-  const badge = document.getElementById("offline-guide-badge")!;
-  const message = document.getElementById("offline-guide-message")!;
-  const date = document.getElementById("offline-guide-updated")!;
-  const download = document.querySelector<HTMLButtonElement>("#download-guide-button")!;
-  const remove = document.querySelector<HTMLButtonElement>("#remove-guide-button")!;
-  const cancel = document.querySelector<HTMLButtonElement>("#cancel-guide-button")!;
-  const check = document.querySelector<HTMLButtonElement>("#check-guide-button")!;
+  const toggle = document.querySelector<HTMLButtonElement>("#guide-toggle")!;
+  const dialog = document.querySelector<HTMLDialogElement>("#guide-dialog")!;
+  const label = document.getElementById("guide-label")!;
+  const message = document.getElementById("guide-message")!;
+  const date = document.getElementById("guide-date")!;
+  const download = document.querySelector<HTMLButtonElement>("#guide-download")!;
+  const cancel = document.querySelector<HTMLButtonElement>("#guide-cancel")!;
+  const check = document.querySelector<HTMLButtonElement>("#guide-check")!;
+  const remove = document.querySelector<HTMLButtonElement>("#guide-remove")!;
+  const tip = document.getElementById("guide-tip");
   const dateFormat = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", timeStyle: "short" });
+  const changeKey = "stezka-guide-changed";
+  const tipKey = "stezka-guide-tip-seen";
 
-  let guide: Awaited<ReturnType<typeof loadOfflineGuide>> = null;
-  let operation: AbortController | undefined;
-  let checking = false;
+  let guide: StoredGuide | null = null;
   let shellReady = false;
-  let updateAvailable = false;
+  let previousShell = false;
+  let available = false;
   let initialized = false;
-  let error = "";
+  let checking = false;
+  let removing = false;
+  let operation: AbortController | undefined;
+  let feedback = "";
+  let error = false;
+  let showTip = false;
+  let tipDecisionMade = false;
+  let refreshId = 0;
+  let dialogTrigger: HTMLElement | null = null;
 
-  function render(feedback?: string) {
-    const offline = !navigator.onLine;
+  function render() {
     const ready = Boolean(guide && shellReady);
-    const state = operation ? "downloading" : updateAvailable ? "update-available"
-      : error && !ready ? "error" : ready ? "ready" : "not-downloaded";
-    status.dataset.state = state;
-    const labels = {
+    const online = navigator.onLine;
+    const state = operation
+      ? "downloading"
+      : ready && available
+        ? "update-available"
+        : ready
+          ? "ready"
+          : error
+            ? "error"
+            : "empty";
+    const names = {
       downloading: "Stahuje se",
       "update-available": "Dostupná aktualizace",
-      error: "Chyba",
       ready: "Staženo",
-      "not-downloaded": "Není připraven",
+      error: "Průvodce není připravený",
+      empty: "Není staženo",
     };
-    badge.textContent = labels[state];
-    badge.dataset.tone = state === "ready" ? "success" : state === "error" ? "error" : "neutral";
-    message.textContent = feedback || error || (operation ? "Stahuji průvodce…"
-      : updateAvailable ? "Novou verzi můžete stáhnout tlačítkem Aktualizovat průvodce."
-      : ready ? "Průvodce je připravený k použití offline."
-      : offline ? "Pro stažení průvodce se připojte k internetu."
-      : "Stáhněte si průvodce pro používání bez internetu.");
-    const downloadedAt = guide?.downloadedAt ?? guide?.generatedAt;
-    const stamp = downloadedAt ? new Date(downloadedAt) : null;
-    const size = guide?.size;
-    date.textContent = stamp && Number.isFinite(stamp.getTime())
-      ? `Staženo: ${dateFormat.format(stamp)}${size ? ` · ${Math.ceil(size / 1024)} kB` : ""}`
-      : "";
-    download.textContent = updateAvailable ? "Aktualizovat průvodce" : "Stáhnout průvodce";
-    download.hidden = ready && !updateAvailable && !operation;
-    download.disabled = import.meta.env.DEV || offline || Boolean(operation) || checking || !initialized;
-    remove.hidden = !guide;
-    remove.disabled = Boolean(operation) || checking;
+    toggle.dataset.state = state;
+    toggle.setAttribute(
+      "aria-label",
+      `Offline průvodce · ${initialized ? names[state] : "Načítám stav"}`
+    );
+    label.textContent = initialized ? names[state] : "Načítám stav…";
+    message.textContent =
+      feedback ||
+      (operation
+        ? "Ukládám data a soubory pro použití bez signálu."
+        : ready && available
+          ? "Staženou verzi můžete dál používat."
+          : ready
+            ? "Itinerář a detaily můžete otevřít bez připojení."
+            : online
+              ? "Stáhněte si offline verzi průvodce."
+              : "Pro stažení průvodce se připojte k internetu.");
+
+    const stamp = guide?.downloadedAt ?? guide?.generatedAt;
+    const downloaded = stamp ? new Date(stamp) : null;
+    date.hidden = !downloaded || !Number.isFinite(downloaded.getTime());
+
+    const busy = Boolean(operation || removing || checking);
+    download.hidden = Boolean(operation) || (ready && !available && !previousShell);
+    download.disabled = import.meta.env.DEV || !initialized || !online || busy;
+    download.textContent = error
+      ? "Zkusit znovu"
+      : ready && available
+        ? "Aktualizovat průvodce"
+        : ready && previousShell
+          ? "Obnovit offline soubory"
+          : "Stáhnout průvodce";
     cancel.hidden = !operation;
-    check.hidden = !ready;
-    check.disabled = offline || checking || Boolean(operation);
+    check.hidden = !ready || Boolean(operation);
+    check.disabled = !online || busy;
+    remove.disabled = !guide || busy;
+    if (tip) tip.hidden = !showTip || Boolean(guide) || Boolean(operation) || !online;
   }
 
-  async function checkForUpdate(manual = false) {
-    if (!guide || !shellReady || !navigator.onLine || operation || checking) return;
-    checking = true;
-    error = "";
-    render(manual ? "Ověřuji aktualizaci…" : undefined);
-    let feedback: string | undefined;
+  function openDialog(event: Event) {
+    if (dialog.open) return;
+    dialogTrigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : toggle;
+    dialog.showModal();
+  }
+
+  function notifyChange() {
+    window.dispatchEvent(new Event("offline-guide-changed"));
     try {
-      updateAvailable = await checkOfflineGuideUpdate(guide);
-      if (manual && !updateAvailable) feedback = "Máte aktuální verzi průvodce.";
+      localStorage.setItem(changeKey, String(Date.now()));
     } catch {
-      if (manual) error = "Aktualizaci se nepodařilo ověřit. Stažený průvodce je stále dostupný.";
-    } finally {
-      checking = false;
-      render(feedback);
+      /* Storage may be disabled. */
     }
   }
 
+  async function checkForUpdate(manual = false) {
+    if (!guide || !shellReady || !navigator.onLine || operation || checking || removing) return;
+    checking = true;
+    if (manual) {
+      feedback = "Ověřuji aktualizaci…";
+      error = false;
+    }
+    render();
+    try {
+      available = await checkOfflineGuideUpdate(guide, manual);
+      if (manual) feedback = available ? "" : "Máte aktuální verzi průvodce.";
+    } catch {
+      if (manual)
+        feedback = "Aktualizaci se nepodařilo ověřit. Stažený průvodce je stále dostupný.";
+    } finally {
+      checking = false;
+      render();
+    }
+  }
+
+  async function refresh() {
+    const id = ++refreshId;
+    try {
+      const stored = await loadOfflineGuide();
+      const shell = stored ? await checkOfflineShell().catch(() => false) : false;
+      const update = stored ? Boolean((await getGuideCheck(stored.version)).available) : false;
+      if (id !== refreshId || operation || removing) return;
+      guide = stored;
+      shellReady = Boolean(shell);
+      previousShell = shell === "previous";
+      available = update;
+      if (!tipDecisionMade && tip && !stored && navigator.onLine && !import.meta.env.DEV) {
+        tipDecisionMade = true;
+        try {
+          if (!localStorage.getItem(tipKey)) {
+            showTip = true;
+            localStorage.setItem(tipKey, "1");
+          }
+        } catch {
+          /* The persistent header control remains available. */
+        }
+      }
+    } catch {
+      if (id !== refreshId) return;
+      error = true;
+      feedback = "Uložený průvodce se nepodařilo načíst.";
+    }
+    if (id !== refreshId) return;
+    initialized = true;
+    render();
+    void checkForUpdate();
+  }
+
+  toggle.addEventListener("click", openDialog);
+  tip?.querySelector("[data-guide-open]")?.addEventListener("click", openDialog);
+  tip?.querySelector("[data-guide-dismiss]")?.addEventListener("click", () => {
+    showTip = false;
+    render();
+  });
+  dialog.addEventListener("close", () => {
+    const target =
+      dialogTrigger?.isConnected && !dialogTrigger.closest("[hidden]") ? dialogTrigger : toggle;
+    target.focus();
+  });
+
   download.addEventListener("click", async () => {
-    if (operation || checking) return;
+    if (operation || checking || removing || !navigator.onLine) return;
     const controller = new AbortController();
     operation = controller;
-    error = "";
+    feedback = "";
+    error = false;
     render();
-    let feedback: string | undefined;
+    cancel.focus();
     try {
       guide = await downloadOfflineGuide(controller.signal);
       shellReady = true;
-      updateAvailable = false;
-      feedback = "Průvodce je stažený a připravený k použití offline.";
-      window.dispatchEvent(new Event("offline-guide-changed"));
-    } catch {
+      previousShell = false;
+      available = false;
+      showTip = false;
+      feedback = "Průvodce je připravený k použití bez signálu.";
+      notifyChange();
+    } catch (cause) {
       if (controller.signal.aborted) feedback = "Stahování bylo zrušeno.";
-      else error = shellReady && guide
-        ? "Stažení selhalo. Předchozí průvodce je stále dostupný."
-        : "Stažení selhalo. Zkontrolujte připojení a zkuste to znovu.";
+      else {
+        error = true;
+        feedback =
+          cause instanceof OfflineWorkerUnavailableError
+            ? cause.message
+            : "Stažení selhalo. Zkontrolujte připojení a zkuste to znovu.";
+        if (guide && shellReady) feedback += " Předchozí průvodce je stále dostupný.";
+      }
     } finally {
       operation = undefined;
-      render(feedback);
+      render();
+      if (
+        dialog.open &&
+        (document.activeElement === cancel || document.activeElement === document.body)
+      ) {
+        (download.hidden ? check : download).focus();
+      }
     }
   });
 
   cancel.addEventListener("click", () => operation?.abort());
   check.addEventListener("click", () => void checkForUpdate(true));
   remove.addEventListener("click", async () => {
-    if (operation || checking) return;
-    checking = true;
+    if (!guide || operation || checking || removing) return;
+    removing = true;
     render();
     try {
       await deleteOfflineGuide();
       guide = null;
-      updateAvailable = false;
-      error = "";
-      window.dispatchEvent(new Event("offline-guide-changed"));
+      shellReady = false;
+      previousShell = false;
+      available = false;
+      feedback = "Průvodce byl smazán.";
+      error = false;
+      notifyChange();
     } catch {
-      error = "Průvodce se nepodařilo smazat.";
+      feedback = "Průvodce se nepodařilo smazat.";
     } finally {
-      checking = false;
+      removing = false;
       render();
+      if (
+        dialog.open &&
+        (document.activeElement === remove || document.activeElement === document.body)
+      ) {
+        (download.disabled
+          ? dialog.querySelector<HTMLButtonElement>(".guide-close")
+          : download
+        )?.focus();
+      }
     }
   });
-
-  async function initialize() {
-    if (import.meta.env.DEV) {
-      render("Offline průvodce ověříte po spuštění npm run build a npm run preview.");
-      return;
-    }
-    render();
-    try {
-      guide = await loadOfflineGuide();
-      if (guide) {
-        await checkOfflineShell();
-        shellReady = true;
-      }
-    } catch {
-      error = "Offline průvodce není připravený. Připojte se a zkuste jej stáhnout.";
-    } finally {
-      initialized = true;
-      render();
-      void checkForUpdate();
-    }
-  }
 
   window.addEventListener("online", () => {
     render();
     void checkForUpdate();
   });
-  window.addEventListener("offline", () => render());
-  void initialize();
+  window.addEventListener("offline", render);
+  window.addEventListener("storage", (event) => {
+    if (event.key === changeKey) {
+      void refresh();
+      window.dispatchEvent(new Event("offline-guide-changed"));
+    }
+  });
+  navigator.serviceWorker?.addEventListener("controllerchange", () => {
+    void refresh();
+  });
+  render();
+  void refresh();
 </script>

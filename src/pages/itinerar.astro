@@ -1,11 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { getSupabase } from "../lib/supabase.ts";
-import PointCard from "../components/PointCard.astro";
+import ItineraryView from "../components/ItineraryView";
 
-import { getItineraryPoints, itineraryFilters as filters } from "../utils/itinerary";
 import type { Point } from "../types/point";
-import Icon from "../components/Icon.astro";
 
 const supabase = getSupabase();
 let { data } = await supabase.from("points").select("*").order("km", { ascending: true });
@@ -30,434 +28,40 @@ if (!points.length) {
 }
 
 const filter = Astro.url.searchParams.get("filtr");
-const pointsToRender = getItineraryPoints(points, filter);
 ---
 
 <BaseLayout title="Itinerář | Orlické hory">
-  <section class="container intro-compact">
-    <div class="intro-text">
-      <h1>Itinerář</h1>
-      <p>Přehled bodů podél trasy.</p>
-    </div>
-
-    <div class="geo-row">
-      <button id="location-btn" class="btn btn-primary"> Moje poloha</button>
-
-      <span id="locate-status" class="geo-status"></span>
-    </div>
-  </section>
-
-  <!-- FILTER BAR (ONLY STICKY ELEMENT) -->
-  <section class="filter-bar">
-    <div class="filter-bar-inner container">
-      {
-        filters.map((f) => (
-          <a
-            href={`/itinerar?filtr=${f.key}`}
-            class={`filter-icon ${(filter ?? "vse") === f.key ? "active" : ""}`}
-            aria-label={f.label}
-          >
-            <Icon name={f.icon} size={18} />
-          </a>
-        ))
-      }
-   </div>
-    
-  </section>
-
-  <!-- CONTENT -->
-  <section class="container points">
-    <div class="points-ssr">
-      {pointsToRender.length === 0 && (
-        <p class="text-center text-muted">Bohužel nejsou k dispozici žádná data (technická chyba), prosím dejte nám o tom vědět pomocí kontaktního formuláře, moc děkujeme.</p>
-      )}
-      {
-        pointsToRender.map((point, index) => (
-          <PointCard filter={filter} point={point} last={index === pointsToRender.length - 1} />
-        ))
-      }
-    </div>
-  </section>
+  <aside id="guide-tip" class="container guide-tip" hidden>
+    <button type="button" data-guide-open>Chystáte se mimo signál? Stáhněte si průvodce.</button>
+    <button type="button" data-guide-dismiss aria-label="Skrýt tip ke stažení">×</button>
+  </aside>
+  <ItineraryView points={points} filter={filter} />
 </BaseLayout>
-<script>
-  const initLocationButton = () => {
-    const locationBtn = document.getElementById("location-btn");
-    const status = document.getElementById("locate-status");
-    const filterBar = document.querySelector(".filter-bar");
-
-    if (!locationBtn) {
-      return;
-    }
-
-    let locationActive = false;
-    let currentElement: HTMLElement | null = null;
-
-    const handleSticky = () => {
-      if (!filterBar) return;
-
-      const rect = filterBar.getBoundingClientRect();
-      if (rect.top <= 65) {
-        filterBar.classList.add("is-sticky");
-      } else {
-        filterBar.classList.remove("is-sticky");
-      }
-    };
-
-    window.addEventListener("scroll", handleSticky, { passive: true });
-    handleSticky();
-
-    function toRad(value: number): number {
-      return (value * Math.PI) / 180;
-    }
-
-    function distance(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-      const earthRadius = 6371;
-      const dLat = toRad(b.lat - a.lat);
-      const dLng = toRad(b.lng - a.lng);
-      const lat1 = toRad(a.lat);
-      const lat2 = toRad(b.lat);
-      const aValue =
-        Math.sin(dLat / 2) ** 2 + Math.sin(dLng / 2) ** 2 * Math.cos(lat1) * Math.cos(lat2);
-      const c = 2 * Math.atan2(Math.sqrt(aValue), Math.sqrt(1 - aValue));
-      return earthRadius * c;
-    }
-
-    function highlightNearest(user: { lat: number; lng: number }): HTMLElement | null {
-      const items = Array.from(document.querySelectorAll(".item")) as HTMLElement[];
-      let closest: HTMLElement | null = null;
-      let minDist = Infinity;
-
-      for (const el of items) {
-        const lat = Number((el as HTMLElement).dataset.lat);
-        const lng = Number((el as HTMLElement).dataset.lng);
-
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-          continue;
-        }
-
-        const currentDistance = distance(user, { lat, lng });
-        if (currentDistance < minDist) {
-          minDist = currentDistance;
-          closest = el;
-        }
-      }
-
-      if (!closest) {
-        return null;
-      }
-
-      document.querySelectorAll(".item.active").forEach((item) => item.classList.remove("active"));
-      closest.classList.add("active");
-      return closest;
-    }
-
-    function getStickyOffset(): number {
-      const stickyNav = document.querySelector(".sticky-nav") as HTMLElement | null;
-      return stickyNav ? stickyNav.offsetHeight : 0;
-    }
-
-    function scrollToElement(el: HTMLElement): void {
-      const offset = getStickyOffset();
-      const y = el.getBoundingClientRect().top + window.pageYOffset - offset - 150;
-      window.scrollTo({ top: y, behavior: "smooth" });
-    }
-
-    const stored = sessionStorage.getItem("user-location");
-    if (stored) {
-      try {
-        const user = JSON.parse(stored);
-        const el = highlightNearest(user);
-
-        if (el) {
-          currentElement = el;
-          locationActive = true;
-          locationBtn.textContent = "Poloha aktivní";
-        }
-      } catch (error) {
-        console.warn("Invalid cached user location", error);
-        sessionStorage.removeItem("user-location");
-      }
-    }
-
-    locationBtn.addEventListener("click", () => {
-      if (locationActive && currentElement) {
-        scrollToElement(currentElement);
-        return;
-      }
-
-      if (!navigator.geolocation) {
-        if (status) status.textContent = "Geolokace není podporována";
-        return;
-      }
-
-      if (status) status.textContent = "Získávám polohu…";
-
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const user = {
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-          };
-
-          sessionStorage.setItem("user-location", JSON.stringify(user));
-
-          const el = highlightNearest(user);
-          if (el) {
-            currentElement = el;
-            scrollToElement(el);
-          }
-
-          locationActive = true;
-          locationBtn.textContent = "📍 Poloha aktivní";
-          if (status) status.textContent = "";
-        },
-        (error) => {
-          console.warn("Geolocation failed", error);
-          if (status) status.textContent = "Poloha zamítnuta";
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 12000,
-          maximumAge: 0,
-        },
-      );
-    });
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initLocationButton, { once: true });
-  } else {
-    initLocationButton();
-  }
-</script>
 
 <style>
-
-  .intro-compact {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.intro-text h1 {
-  margin-bottom: 1rem;
-  font-size: 1.2rem;
-}
-
-.intro-text p {
-  font-size: 0.85rem;
-  color: var(--color-text);
-}
-
-.geo-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.geo-status {
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-}
-
-.filter-bar {
-  position: sticky;
-  top: var(--header-height);
-  z-index: 30;
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  background: var(--color-bg); /* default */
-  transition: background 0.2s ease, border-color 0.2s ease;
-  height: var(--header-height);
-  @media (min-width: 768px) {
-    top: var(--header-height);
-  }
-}
-
-/* sticky state */
-.filter-bar.is-sticky {
-  background: var(--color-surface);
-  box-shadow: 0 2px 6px rgba(0,0,0,0.06);
-}
-
-.filter-bar::-webkit-scrollbar {
-    display: none;
-}
-
-.filter-bar-inner {
-  display: flex;
-  max-width: var(--max-width);
-  margin: 0 auto;
-  gap:0.8rem;
-  width:100%;
-  padding: 12px 16px;
-}
-
-  /* ICON BUTTON */
-  .filter-icon {
-    flex: 0 0 auto;
-
-    width: 36px;
-    height: 36px;
-
+  .guide-tip:not([hidden]) {
     display: flex;
     align-items: center;
-    justify-content: center;
-
-    border-radius: 10px;
-
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-
-    color: var(--color-text);
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding-block: 0;
   }
-
-  /* ACTIVE */
-  .filter-icon.active {
-    background: var(--color-primary);
-    color: white;
-    border-color: var(--color-primary);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-
-    svg {
-      color: var(--color-surface);
-    }
+  .guide-tip button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-primary);
+    text-align: left;
+    font: inherit;
+    font-size: var(--font-size-sm);
+    cursor: pointer;
   }
-
-  /* TOUCH */
-  .filter-icon:active {
-    transform: scale(0.95);
-  }
-
-  /* SNAP (nice UX) */
-  .filter-bar {
-    scroll-snap-type: x mandatory;
-  }
-
-  .filter-icon {
-    scroll-snap-align: start;
-  }
-
-  /* POINTS */
-  .points {
-    display: flex;
-    flex-direction: column;
-    padding-left: 20px;
-  }
-
-  .points-ssr {
-    display: contents;
-  }
-
-  /* Mirrors PointCard's .item layout so the offline (React island) list matches the online one */
-  :global(.item) {
-    display: grid;
-    grid-template-columns: 60px 1fr;
-    gap: 1rem;
-    position: relative;
-    align-content: center;
-  }
-
-  :global(.item::before) {
-    position: absolute;
-    content: "";
-    left: -2px;
-    top: 0.9rem;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: white;
-    border: 2px solid var(--color-text-muted);
-    z-index: 2;
-  }
-
-  :global(.item::after) {
-    content: "";
-    position: absolute;
-    left: 4px;
-    top: 1.1rem;
-    bottom: -1rem;
-    width: 2px;
-    background: #747474;
-    z-index: 1;
-  }
-
-  :global(.item.last::after) {
-    display: none;
-  }
-
-  :global(.item .km) {
-    font-weight: 600;
-    font-size: 1rem;
-    color: var(--color-text-muted);
-    text-align: right;
-    padding-left: 1rem;
-    padding-top: 0.4rem;
-  }
-
-  :global(.item .content) {
-    display: flex;
-    flex-direction: column;
-    padding: 0.4rem 0;
-    align-items: flex-start;
-    gap: 0.4rem;
-  }
-
-  :global(.item .name) {
-    font-weight: 600;
-    text-decoration: none;
-    color: inherit;
-  }
-
-  :global(.item.active) {
-    background: rgba(47, 133, 90, 0.05);
-    border-radius: 10px;
-  }
-
-  :global(.item.active::before) {
-    width: 14px;
-
-    height: 14px;
-
-    background: var(--color-accent);
-
-    border: 3px solid white;
-
-    box-shadow: 0 0 0 3px var(--color-accent);
-
-    transform: scale(1.1);
-    top: 0.6rem;
-    left: -5px;
-
-    transition: all 0.2s ease;
-    animation: pulse 1.5s infinite;
-  }
-
-  @keyframes pulse {
-    0% {
-      box-shadow: 0 0 0 0 rgba(47, 133, 90, 0.4);
-    }
-
-    70% {
-      box-shadow: 0 0 0 6px rgba(47, 133, 90, 0);
-    }
-
-    100% {
-      box-shadow: 0 0 0 0 rgba(47, 133, 90, 0);
-    }
-  }
-
-  /* BUTTON STATE */
-  .btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-
-  /* desktop */
-  @media (min-width: 768px) {
-    .filter-bar {
-      justify-content: center;
-      mask-image: none;
-    }
-  }
+  .guide-tip [data-guide-dismiss] { min-width: 44px; text-align: center; }
 </style>
+
+<script>
+  import { initializeItinerary } from "../lib/itinerary-interactions";
+  const itinerary = document.querySelector(".guide-itinerary");
+  if (itinerary) initializeItinerary(itinerary);
+</script>

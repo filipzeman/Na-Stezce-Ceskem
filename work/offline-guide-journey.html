@@ -1,0 +1,126 @@
+<div id="stezka-flight">
+  <label for="stezka-scenario">Mobile scenario</label>
+  <select id="stezka-scenario">
+    <option value="first">First itinerary visit</option>
+    <option value="ready">Saved guide, no signal</option>
+    <option value="update">New version found</option>
+    <option value="missing">No signal, no saved guide</option>
+  </select>
+  <div class="viz-dotted-background stage">
+    <article class="phone" aria-label="Mobile itinerary preview">
+      <header><strong>Na Stezce Českem</strong><span class="tools"><span id="stezka-network" hidden>Offline</span><button type="button" id="stezka-guide"><i data-lucide="download" aria-hidden="true"></i><span class="dot" aria-hidden="true"></span></button><i data-lucide="menu" aria-hidden="true"></i></span></header>
+      <section class="route">
+        <h2>Itinerář</h2>
+        <div class="intro" id="stezka-intro"><button type="button" id="stezka-prompt">Chystáte se mimo signál? Stáhněte si průvodce.</button><button type="button" id="stezka-dismiss" aria-label="Skrýt tip">×</button></div>
+        <div id="stezka-points">
+          <div class="filters" aria-label="Filtry"><i data-lucide="layout-grid" aria-label="Vše"></i><i data-lucide="bed" aria-label="Ubytování"></i><i data-lucide="utensils" aria-label="Občerstvení"></i><i data-lucide="signpost" aria-label="Navigace"></i><i data-lucide="bus-front" aria-label="Doprava"></i></div>
+          <div class="point"><span>0 km</span><strong>Velké Poříčí</strong></div>
+          <div class="point"><span>2,3 km</span><strong>Rozcestník – Velké Poříčí</strong></div>
+          <div class="point"><span>2,8 km</span><strong>Turistický přístřešek</strong></div>
+        </div>
+        <p id="stezka-missing" hidden>Průvodce zatím není stažený. Stáhněte si ho po připojení k internetu.</p>
+      </section>
+      <div id="stezka-overlay" class="overlay" hidden></div>
+      <section id="stezka-sheet" class="sheet" aria-label="Offline průvodce" role="dialog" hidden>
+        <div class="sheet-head"><h3>Offline průvodce</h3><button type="button" id="stezka-close" aria-label="Zavřít">×</button></div>
+        <div aria-live="polite"><strong id="stezka-status"></strong><p id="stezka-info"></p></div>
+        <div id="stezka-actions" class="actions"></div>
+      </section>
+    </article>
+  </div>
+</div>
+<style>
+  #stezka-flight { display:grid; gap:.6rem; color-scheme:light dark }
+  #stezka-flight select { width:fit-content; max-width:100%; font:inherit; padding:.35rem; }
+  #stezka-flight .stage { display:grid; justify-items:center; padding:.65rem .25rem; }
+  #stezka-flight .phone { --paper:light-dark(#fff,#20262d); --ink:light-dark(#17262d,#ebf3f7); --page:light-dark(#edf1f3,#171d23); --blue:light-dark(#2768a4,#90c6fc); --line:light-dark(#d3dce1,#46525c); position:relative; width:min(100%,390px); min-height:345px; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--page); color:var(--ink); font:inherit; }
+  #stezka-flight header,#stezka-flight .sheet-head { display:flex; justify-content:space-between; align-items:center; gap:.3rem; }
+  #stezka-flight header { padding:.3rem .75rem; background:var(--paper); border-bottom:1px solid var(--line); }
+  #stezka-flight .tools { display:flex; align-items:center; gap:.4rem; }
+  #stezka-flight button { font:inherit; color:inherit; background:transparent; border:0; min-height:44px; }
+  #stezka-flight #stezka-guide { width:44px; position:relative; display:grid; place-items:center; }
+  #stezka-flight .dot { position:absolute; top:8px; right:7px; width:9px; height:9px; border-radius:50%; background:light-dark(#717b84,#aebbc5); border:1px solid var(--paper); }
+  #stezka-flight [data-state="ready"] .dot { background:light-dark(#16834a,#65d793); }
+  #stezka-flight [data-state="update"] .dot { background:light-dark(#a96204,#ffb847); }
+  #stezka-flight .route { padding:1rem .75rem; display:grid; gap:.7rem; }
+  #stezka-flight .intro { display:flex; align-items:center; justify-content:space-between; }
+  #stezka-flight #stezka-prompt { text-align:left; color:var(--blue); }
+  #stezka-flight .filters { display:flex; justify-content:space-between; max-width:270px; gap:.5rem; padding:.55rem 0; }
+  #stezka-flight .point { display:grid; grid-template-columns:3.6rem 1fr; gap:.5rem; border-bottom:1px solid var(--line); padding:.55rem 0; }
+  #stezka-flight .point span { color:var(--blue); }
+  #stezka-flight .overlay { position:absolute; inset:0; background:rgb(0 0 0 / .28); }
+  #stezka-flight .sheet { position:absolute; inset:auto 0 0; background:var(--paper); border-radius:16px 16px 0 0; padding:.5rem .9rem .8rem; }
+  #stezka-flight .actions { display:flex; gap:.45rem; flex-wrap:wrap; margin-top:.45rem; }
+  #stezka-flight .actions button { border:1px solid var(--line); border-radius:8px; padding:.3rem .65rem; }
+  #stezka-flight .actions button:first-child { background:var(--blue); color:light-dark(#fff,#10243b); }
+  #stezka-flight .actions button:disabled { opacity:.6; }
+  #stezka-flight #stezka-close,#stezka-flight #stezka-dismiss { min-width:44px; }
+  #stezka-flight [hidden] { display:none !important; }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('stezka-flight');
+  const get = name => root.querySelector('#stezka-' + name);
+  const guide = get('guide'), sheet = get('sheet'), actions = get('actions');
+  let scenario = 'first', state = 'empty', dismissed = false, previous = 'empty';
+  const entries = {
+    empty: ['Není staženo', 'Itinerář a textové detaily bodů dostupné bez připojení.'],
+    ready: ['Staženo', 'Itinerář a detaily můžete otevřít bez signálu.'],
+    update: ['Dostupná aktualizace', 'Staženou verzi můžete dál používat.'],
+    busy: ['Stahuji průvodce…', 'Ukládám data a soubory pro použití bez signálu.'],
+    failed: ['Stažení se přerušilo', 'Stažená verze je stále dostupná.']
+  };
+  const offline = () => scenario === 'ready' || scenario === 'missing';
+  function action(label, run, disabled = false) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.disabled = disabled;
+    button.addEventListener('click', run);
+    actions.append(button);
+  }
+  function start() { previous = state === 'failed' ? 'update' : state; state = 'busy'; render(); }
+  function render() {
+    guide.dataset.state = state === 'failed' ? 'update' : state;
+    guide.setAttribute('aria-label', 'Offline průvodce · ' + entries[state][0]);
+    get('network').hidden = !offline();
+    get('intro').hidden = scenario !== 'first' || dismissed || state !== 'empty';
+    get('points').hidden = scenario === 'missing' || (offline() && state === 'empty');
+    get('missing').hidden = !get('points').hidden;
+    get('status').textContent = entries[state][0];
+    get('info').textContent = state === 'empty' && offline() ? 'Pro stažení se připojte k internetu.' : entries[state][1];
+    actions.replaceChildren();
+    if (state === 'empty') action('Stáhnout průvodce', start, offline());
+    if (state === 'update' || state === 'failed') action(state === 'failed' ? 'Zkusit znovu' : 'Aktualizovat průvodce', start);
+    if (state === 'ready' && !offline()) action('Ověřit aktualizaci', () => { state = 'update'; render(); });
+    if (state === 'ready') action('Smazat průvodce', () => { state = 'empty'; render(); });
+    if (state === 'busy') {
+      action('Dokončit ukázku', () => { state = 'ready'; render(); });
+      if (previous === 'update') action('Simulovat výpadek', () => { state = 'failed'; render(); });
+      action('Zrušit', () => { state = previous; render(); });
+    }
+  }
+  function show(open) {
+    sheet.hidden = !open;
+    get('overlay').hidden = !open;
+    guide.setAttribute('aria-expanded', String(open));
+    if (open) get('close').focus();
+    else guide.focus();
+  }
+  guide.addEventListener('click', () => show(sheet.hidden));
+  get('close').addEventListener('click', () => show(false));
+  get('overlay').addEventListener('click', () => show(false));
+  get('prompt').addEventListener('click', () => show(true));
+  get('dismiss').addEventListener('click', () => { dismissed = true; render(); });
+  sheet.addEventListener('keydown', event => { if (event.key === 'Escape') show(false); });
+  get('scenario').addEventListener('change', event => {
+    scenario = event.target.value;
+    state = scenario === 'update' ? 'update' : scenario === 'ready' ? 'ready' : 'empty';
+    sheet.hidden = get('overlay').hidden = true;
+    guide.setAttribute('aria-expanded', 'false');
+    render();
+  });
+  guide.setAttribute('aria-expanded', 'false');
+  render();
+})();
+</script>
