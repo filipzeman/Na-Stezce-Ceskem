@@ -1,31 +1,56 @@
 :root {
-  /* COLORS */
+  /* COLORS - Rebranding 2024 */
   --color-bg: #f0f2f4;
   --color-surface: #ffffff;
   --color-border: #e2e8f0;
 
+  /* Primary Dark (Header/Footer) - NEW */
+  --color-primary-dark: #1f3d2b;
+
+  /* Text Colors */
   --color-text: #1a202c;
   --color-text-muted: #4a5568;
+  --color-text-light: #ffffff;
 
+  /* Status Colors */
   --color-primary: #2b6cb0;
-  --color-accent: #2f855a; /* green-ish */
-  --color-danger: #dc2626; /* red-ish */
+  --color-accent: #2f855a; /* green - CTA */
+  --color-danger: #dc2626; /* red */
 
   /* SPACING */
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 16px;
   --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
 
   /* RADIUS */
   --radius-sm: 6px;
   --radius-md: 10px;
+  --radius-lg: 16px;
 
   /* FONT */
   --font-size-sm: 0.85rem;
   --font-size-base: 1rem;
   --font-size-lg: 1.2rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 2rem;
+  --font-size-3xl: 2.5rem;
+
+  /* TYPOGRAPHY */
+  --font-serif: 'Lora', 'Georgia', serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 
   /* LAYOUT */
   --max-width: 1100px;
+
+  /* SHADOWS */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.15);
+
+  /* TRANSITIONS */
+  --transition-base: all 0.2s ease;
+  --transition-slow: all 0.3s ease;
 }

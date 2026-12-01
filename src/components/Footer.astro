@@ -59,9 +59,10 @@ import Icon from "./Icon.astro";
 <style>
   .footer {
     margin-top: 40px;
-    padding: 24px 16px 16px;
-    background: var(--color-surface);
-    border-top: 1px solid var(--color-border);
+    padding: 32px 16px 24px;
+    background: var(--color-primary-dark);
+    color: var(--color-text-light);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
     font-size: 0.9rem;
   }
 
@@ -94,12 +95,14 @@ import Icon from "./Icon.astro";
   .logo-text {
     font-weight: 600;
     font-size: 1.2rem;
+    color: var(--color-text-light);
+    font-family: var(--font-serif);
   }
 
   .version {
     font-size: 0.7rem;
-    color: var(--color-text-muted);
-    background: var(--color-border);
+    color: rgba(255, 255, 255, 0.6);
+    background: rgba(255, 255, 255, 0.1);
     padding: 3px 8px;
     border-radius: 6px;
     text-decoration: none;
@@ -107,7 +110,7 @@ import Icon from "./Icon.astro";
 
   .footer-subtitle {
     font-size: 0.85rem;
-    color: var(--color-text-muted);
+    color: rgba(255, 255, 255, 0.7);
   }
 
   /* NAV */
@@ -127,24 +130,25 @@ import Icon from "./Icon.astro";
 
   .footer-nav a {
     text-decoration: none;
-    color: var(--color-text-muted);
+    color: rgba(255, 255, 255, 0.8);
     font-size: 0.9rem;
+    transition: var(--transition-base);
   }
 
   .footer-nav a:hover {
-    color: var(--color-primary);
+    color: var(--color-accent);
   }
 
   /* BOTTOM */
   .footer-bottom {
     max-width: 1100px;
-    margin: 16px auto 0;
+    margin: 24px auto 0;
     display: flex;
-    flex-wrap: wrap;
     gap: 24px;
     justify-content: space-between;
-    border-top: 1px solid var(--color-border);
-    padding-top: 32px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-top: 24px;
+    flex-wrap: wrap;
   }
 
   @media (min-width: 768px) {
