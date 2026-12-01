@@ -1,289 +1,203 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Icon from "../components/Icon.astro";
+
+const features = [
+  { icon: "BedDouble", title: "Plánování etapy", text: "Ubytování, voda a další důležité informace pro každou etapu." },
+  { icon: "Signpost", title: "Rozhodování na trase", text: "Co tě čeká dál? Terén, občerstvení a zajímavosti po cestě." },
+  { icon: "Compass", title: "Rychlá orientace", text: "Přehledné informace na jednom místě. S offline průvodcem i bez signálu." },
+  { icon: "MapPinned", title: "Přehled trasy", text: "Všechny body na trase s kilometrovými vzdálenostmi a popisem." },
+];
+
+const steps = [
+  { icon: "MapPin", title: "Prohlédni si trasu", text: "Otevři itinerář a zjisti, kudy přechod vede." },
+  { icon: "CalendarDays", title: "Naplánuj etapy", text: "Zkontroluj ubytování, vodu a důležité body na trase." },
+  { icon: "Map", title: "Sleduj cestu", text: "Použij mapu a stáhni si průvodce pro místa bez signálu." },
+  { icon: "MountainSnow", title: "Užij si Orlické hory", text: "Přechod máš naplánovaný. Teď už zbývá jen vyrazit!" },
+];
 ---
 
 <BaseLayout title="Na Stezce Českem | Orlické hory">
-  <main>
-    <!-- HERO -->
-    <section class="hero">
-      <div class="hero-bg"></div>
-
-      <div class="hero-content container">
-        <h1>Na Stezce Českem | Orlické hory</h1>
-
-        <p class="subtitle">Naplánuj si přechod podle skutečných bodů na trase.</p>
-        <div class="actions-wrapper">
-          <a href="/itinerar" class="btn btn-primary"> Zobrazit itinerář</a>
-          <a href="/mapa-etapy" class="btn btn-secondary"> Zobrazit mapu</a>
+  <main class="home">
+    <section class="hero" aria-labelledby="home-title">
+      <div class="container hero-content">
+        <Icon name="MountainSnow" size={48} noBackground notInteractive />
+        <h1 id="home-title">Na Stezce Českem <span>Orlické hory</span></h1>
+        <p>Naplánuj si přechod podle skutečných bodů na trase.</p>
+        <div class="hero-actions">
+          <a href="/itinerar" class="btn btn-primary">
+            <Icon name="MapPin" noBackground notInteractive /> Zobrazit itinerář
+          </a>
+          <a href="/mapa-etapy" class="btn btn-secondary">
+            <Icon name="Map" noBackground notInteractive /> Zobrazit mapu
+          </a>
         </div>
       </div>
     </section>
 
-    <!-- USE CASES -->
-    <section class="container section">
-      <h2 class="section-title">
-        <Icon name="Map" size={20} />
-        K čemu to využiješ
-      </h2>
-
-      <div class="use-cases">
-        <div class="use-case">
-          <div class="use-case-title">
-            <Icon name="Bed" size={18} />
-            <span>Plánování etapy</span>
-          </div>
-          <p>Kde přespat, kde doplnit vodu nebo se najíst.</p>
+    <section class="container features" aria-label="Co najdeš v průvodci">
+      {features.map(({ icon, title, text }) => (
+        <div class="feature">
+          <Icon name={icon} size={38} noBackground notInteractive />
+          <h2>{title}</h2>
+          <p>{text}</p>
         </div>
+      ))}
+    </section>
 
-        <div class="use-case">
-          <div class="use-case-title">
-            <Icon name="Route" size={18} />
-            <span>Rozhodování na trase</span>
-          </div>
-          <p>Co je za 5 nebo 10 km bez hledání v mapách.</p>
-        </div>
-
-        <div class="use-case">
-          <div class="use-case-title">
-            <Icon name="Droplet" size={18} />
-            <span>Rychlá orientace</span>
-          </div>
-          <p>Voda, jídlo nebo doprava během pár sekund.</p>
-        </div>
-
-        <div class="use-case">
-          <div class="use-case-title">
-            <Icon name="MapPin" size={18} />
-            <span>Přehled trasy</span>
-          </div>
-          <p>Všechny body seřazené podle kilometrů.</p>
-        </div>
+    <section class="how" aria-labelledby="steps-title">
+      <div class="container">
+        <p class="eyebrow">Jak to funguje</p>
+        <h2 id="steps-title">4 jednoduché kroky</h2>
+        <p class="section-intro">Naplánuj si přechod Orlických hor a měj důležité informace po ruce i na cestě.</p>
+        <ol class="steps" role="list">
+          {steps.map(({ icon, title, text }, index) => (
+            <li class="step">
+              <span class="number" aria-hidden="true">{index + 1}</span>
+              <Icon name={icon} size={34} noBackground notInteractive />
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
 
-    <!-- HOW IT WORKS -->
-    <section class="container section">
-      <h2 class="section-title">
-        <Icon name="Navigation" size={20} />
-        Jak to funguje
-      </h2>
-
-      <div class="steps">
-        <div class="step">
-          <span class="number">1</span>
-          <p>Otevřeš itinerář</p>
-        </div>
-
-        <div class="step">
-          <span class="number">2</span>
-          <p>Vidíš body podle kilometrů</p>
-        </div>
-
-        <div class="step">
-          <span class="number">3</span>
-          <p>Filtruješ podle potřeby</p>
-        </div>
-
-        <div class="step">
-          <span class="number">4</span>
-          <p>Klikneš na detail bodu</p>
-        </div>
+    <section class="region" aria-labelledby="region-title">
+      <div class="container">
+        <p class="eyebrow">Orlické hory</p>
+        <h2 id="region-title">Hory, které mají<br />svůj příběh</h2>
+        <p>Stezka spojuje horské hřebeny, výhledy a místa, kde se na cestě můžeš zastavit.</p>
+        <a href="/itinerar" class="btn btn-primary">
+          <Icon name="ArrowRight" noBackground notInteractive /> Zobrazit itinerář
+        </a>
       </div>
-
-      <p class="result">→ máš jasno během pár sekund</p>
-    </section>
-
-    <!-- CTA -->
-    <section class="container section center">
-      <h2>Připraven vyrazit?</h2>
-
-      <a href="/itinerar" class="btn btn-primary"> Zobrazit itinerář</a>
     </section>
   </main>
 </BaseLayout>
 
 <style>
-  /* HERO */
-  .hero {
-    position: relative;
-    height: 60vh;
-    min-height: 420px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
+  .home section { margin-bottom: 0; }
 
-  .hero-bg {
-    position: absolute;
-    inset: 0;
-    background-image: url("/images/hero.jpg");
+  .hero, .region {
+    background-color: var(--color-surface-muted);
+    background-image:
+      linear-gradient(90deg, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 92%, transparent) 26%, transparent 76%),
+      url("/images/hero.jpg");
     background-size: cover;
     background-position: center;
   }
 
-  .hero-bg::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.55));
-  }
-
-  .hero-content {
-    position: relative;
-    z-index: 2;
-    text-align: center;
-    color: white;
-    max-width: 600px;
-  }
-
-  .actions-wrapper {
-    display: flex;
-    gap: 24px;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-
-  .hero h1 {
-    font-size: 2.2rem;
-    margin-bottom: 12px;
-  }
-
-  .subtitle {
-    margin-bottom: 32px;
-    opacity: 0.9;
-  }
-
-  /* CTA */
-  .cta {
-    display: inline-block;
-    padding: 12px 18px;
-
-    border-radius: 10px;
-    background: var(--color-primary);
-    color: white;
-
-    text-decoration: none;
-    font-weight: 600;
-
-    transition: all 0.2s ease; /* 🔥 important */
-  }
-
-  /* HOVER */
-  .cta:hover {
-    transform: translateY(-1px);
-    filter: brightness(1.05);
-  }
-
-  /* ACTIVE (click) */
-  .cta:active {
-    transform: translateY(0);
-    filter: brightness(0.95);
-  }
-
-  .cta.large {
-    padding: 14px 22px;
-    font-size: 1.1rem;
-  }
-
-  /* SECTIONS */
-  .section {
-    margin-top: 24px;
-  }
-
-  /* SECTION TITLE */
-  .section-title {
-    display: flex;
+  .hero {
+    display: grid;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 16px;
+    min-height: clamp(410px, 46vw, 560px);
   }
 
-  .section-title svg {
-    color: var(--color-primary);
+  .hero-content { width: 100%; padding-block: clamp(2.5rem, 7vw, 6rem); }
+
+  h1, h2 {
+    font-family: var(--font-display);
+    line-height: 1.08;
+    color: var(--color-primary-dark);
   }
 
-  /* USE CASES */
-  .use-cases {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+  h1 {
+    margin-top: var(--space-sm);
+    font-size: clamp(2.25rem, 5.5vw, 4.5rem);
+    letter-spacing: -.035em;
   }
 
-  .use-case {
-    padding: 12px;
-    border-radius: 10px;
+  h1 span { display: block; }
+
+  .hero p {
+    max-width: 29ch;
+    margin: var(--space-md) 0 var(--space-lg);
+    font-size: clamp(1.05rem, 2vw, 1.3rem);
+    line-height: 1.4;
+  }
+
+  .hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-md); }
+  .hero .btn-secondary { background: color-mix(in srgb, var(--color-surface) 85%, transparent); }
+
+  .features, .steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-md);
+  }
+
+  .features { padding-block: clamp(1.5rem, 4vw, 3rem); }
+
+  .feature {
+    padding: clamp(1rem, 2.5vw, 1.75rem);
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-md);
+  }
+
+  .feature h2 { margin-top: var(--space-sm); overflow-wrap: anywhere; }
+  .feature p, .step p { margin: 0; font-size: .92rem; color: var(--color-text-muted); }
+
+  .how {
     background: var(--color-surface);
-    border: 1px solid rgba(0, 0, 0, 0.05);
+    text-align: center;
+    padding-block: clamp(1.75rem, 4vw, 3rem);
   }
 
-  .use-case-title {
+  .eyebrow {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-weight: 600;
+    gap: var(--space-sm);
+    margin: 0 0 var(--space-sm);
+    color: var(--color-primary);
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
   }
 
-  .use-case p {
-    margin: 4px 0 0;
+  .eyebrow::before { content: ""; width: 1.25rem; border-top: 1px solid currentColor; }
+  .how .eyebrow { justify-content: center; }
+  .how h2, .region h2 { font-size: clamp(1.95rem, 4vw, 3rem); }
+
+  .section-intro {
+    max-width: 46ch;
+    margin: var(--space-md) auto var(--space-xl);
     color: var(--color-text-muted);
   }
 
-  /* STEPS */
-  .steps {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 12px;
-  }
-
-  .step {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px;
-    border-radius: 10px;
-    background: var(--color-surface);
-    border: 1px solid rgba(0, 0, 0, 0.05);
-
-    & > p {
-      margin: 0;
-    }
-  }
+  .steps { margin: 0; padding: 0; list-style: none; }
+  .step { display: grid; justify-items: center; align-content: start; gap: var(--space-sm); }
+  .step h3 { margin: 0; font-size: 1rem; }
+  .step p { max-width: 25ch; }
 
   .number {
-    width: 24px;
-    height: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
     border-radius: 50%;
-    background: var(--color-primary);
-    color: white;
-    font-size: 0.8rem;
-    font-weight: 600;
+    background: var(--color-step);
+    color: var(--color-text-light);
+    font-weight: 700;
   }
 
-  .result {
-    margin-top: 12px;
-    font-weight: 500;
-    color: var(--color-text-muted);
-  }
+  .region { background-position: center 63%; }
+  .region .container { padding-block: clamp(2rem, 6vw, 5rem); }
+  .region p:not(.eyebrow) { max-width: 34ch; }
 
-  /* CENTER */
-  .center {
-    text-align: center;
-  }
-
-  /* MOBILE */
-  @media (max-width: 600px) {
-    .hero {
-      height: 50vh;
+  @media (max-width: 760px) {
+    .features, .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .steps { row-gap: var(--space-lg); }
+    .hero, .region {
+      background-image:
+        linear-gradient(90deg, color-mix(in srgb, var(--color-bg) 96%, transparent), color-mix(in srgb, var(--color-bg) 70%, transparent)),
+        url("/images/hero.jpg");
+      background-position: 62% center;
     }
+  }
 
-    .hero h1 {
-      font-size: 1.8rem;
-    }
+  @media (max-width: 380px) {
+    .hero-actions { gap: var(--space-sm); }
+    .hero-actions .btn { padding-inline: var(--space-sm); font-size: .85rem; }
   }
 </style>

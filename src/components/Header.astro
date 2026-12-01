@@ -4,7 +4,7 @@ import OfflineGuideStatus from "./OfflineGuideStatus.astro";
 import { FIRST_LEVEL_NAVIGATION } from "../constants/constants";
 import { createNavItems } from "../utils/slugify";
 
-const currentPath = Astro.url.pathname;
+const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
 const firstLevelNavigationItems = createNavItems(FIRST_LEVEL_NAVIGATION);
 
 interface Props {
@@ -17,7 +17,11 @@ const { settings } = Astro.props as Props;
 <header class="header">
   <div class="inner">
     <div class="header-actions">
-      <a href="/" class="logo">{settings.site_title}</a>
+      <a href="/" class="logo">
+        <Icon name="MountainSnow" size={34} noBackground notInteractive />
+        <span class="logo-title">{settings.site_title}</span>
+        <span class="logo-region">Orlické hory</span>
+      </a>
       <div class="header-controls">
         <span id="pwa-connection" hidden>Offline</span>
         <OfflineGuideStatus />
@@ -29,10 +33,11 @@ const { settings } = Astro.props as Props;
       </div>
     </div>
 
-    <nav id="nav" class="nav">
+    <nav id="nav" class="nav" aria-label="Hlavní navigace">
+      <a href="/" class:list={[{ active: currentPath === "/" }]} aria-current={currentPath === "/" ? "page" : undefined}>Úvod</a>
       {
         firstLevelNavigationItems.map((item) => (
-          <a href={`/${item.slug}`} class={currentPath === `/${item.slug}` ? "active" : ""}>
+          <a href={`/${item.slug}`} class={currentPath === `/${item.slug}` ? "active" : ""} aria-current={currentPath === `/${item.slug}` ? "page" : undefined}>
             {item.name}
           </a>
         ))
@@ -48,7 +53,10 @@ const { settings } = Astro.props as Props;
       if (document.body.hasAttribute("data-offline-shell")) {
         const path = window.location.pathname.replace(/\/$/, "") || "/";
         nav?.querySelectorAll("a").forEach((link) => {
-          link.classList.toggle("active", new URL(link.href).pathname === path);
+          const isCurrent = new URL(link.href).pathname === path;
+          link.classList.toggle("active", isCurrent);
+          if (isCurrent) link.setAttribute("aria-current", "page");
+          else link.removeAttribute("aria-current");
         });
       }
 
@@ -74,186 +82,115 @@ const { settings } = Astro.props as Props;
   <style>
     .header {
       position: sticky;
-      width: 100%;
       top: 0;
-      z-index: 200; /* Above install banner (z-index: 50) */
-      background: var(--color-primary-dark);
-      color: var(--color-text-light);
-      transition: box-shadow var(--transition-base);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      z-index: 200;
+      background: var(--color-surface);
+      color: var(--color-text);
+      border-bottom: 1px solid var(--color-border);
     }
 
-    header.scrolled {
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    .inner, .header-actions, .header-controls, .logo {
+      display: flex;
+      align-items: center;
     }
 
     .inner {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0.7rem 1rem;
       max-width: var(--max-width);
-      height: var(--header-height);
-
-      @media (min-width: 768px) {
-        padding: 20px 1rem;
-        flex-direction: row;
-        margin: 0 auto;
-      }
+      min-height: var(--header-height);
+      margin-inline: auto;
+      padding-inline: var(--space-md);
     }
 
     .header-actions {
-      display: flex;
-      align-items: center;
       justify-content: space-between;
-      gap: 12px;
       width: 100%;
-
-      @media (min-width: 768px) {
-        width: auto;
-        gap: 16px;
-      }
+      gap: var(--space-sm);
     }
 
-    .header-controls {
-      display: flex;
-      align-items: center;
-      flex-shrink: 0;
+    .header-controls { flex-shrink: 0; }
+
+    .logo {
+      gap: var(--space-sm);
+      min-width: 0;
+      color: var(--color-primary-dark);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .logo-title { line-height: 1.2; }
+
+    .logo-region {
+      display: none;
+      border-left: 1px solid var(--color-border);
+      padding-left: var(--space-sm);
+      color: var(--color-text-muted);
+      font-size: var(--font-size-sm);
+      font-weight: 400;
+      white-space: nowrap;
     }
 
     #pwa-connection {
+      color: var(--color-text-muted);
       font-size: var(--font-size-sm);
-      color: rgba(255, 255, 255, 0.7);
-    }
-
-    @media (max-width: 360px) {
-      .inner { padding-inline: var(--space-sm); }
-      .header-actions { gap: var(--space-sm); }
-      .logo { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    }
-
-    .logo {
-      font-weight: 600;
-      text-decoration: none;
-      color: var(--color-text-light);
-      white-space: nowrap;
-      order: 0;
-      font-family: var(--font-serif);
-      font-size: 1.1rem;
     }
 
     .menu-toggle {
-      background: none;
-      border: none;
-      display: flex;
-      font-size: 1.2rem;
-      cursor: pointer;
-      width: 42px;
-      height: 42px;
-      order: 2;
-      border-radius: 6px;
-      transition: var(--transition-base);
-      justify-content: center;
-
-      svg {
-        stroke: var(--color-text-light);
-        transition: var(--transition-base);
-      }
-
-      &:hover {
-        background: rgba(255, 255, 255, 0.1);
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
-      }
-
-      &.active {
-        background: var(--color-accent);
-        svg {
-          stroke: white;
-        }
-      }
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--color-primary-dark);
     }
 
-    /* Mobile nav */
+    .menu-toggle:hover, .menu-toggle.active { background: var(--color-surface-muted); }
+
     .nav {
-      display: none; /* Hidden by default on mobile */
-      flex-direction: column;
-      background: var(--color-primary-dark);
+      display: none;
       position: absolute;
-      top: 100%;
-      left: 0;
-      right: 0;
-      z-index: 100;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 1rem;
+      inset: 100% 0 auto;
+      flex-direction: column;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--color-surface);
+      box-shadow: var(--shadow-md);
     }
+
+    .nav.open { display: flex; }
 
     .nav a {
-      padding: 0.6rem 0;
+      padding: var(--space-sm) 0;
+      color: var(--color-text);
       text-decoration: none;
-      color: rgba(255, 255, 255, 0.8);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-      transition: var(--transition-base);
-
-      &:last-of-type {
-        border-bottom: none;
-      }
-
-      &:hover {
-        color: var(--color-text-light);
-      }
+      white-space: nowrap;
+      font-size: .9rem;
     }
 
-    .nav a.active {
-      color: var(--color-accent);
-      font-weight: 600;
+    .nav a:hover, .nav a.active {
+      text-decoration: underline;
+      text-underline-offset: .4em;
+      text-decoration-thickness: 2px;
     }
 
-    .nav.open {
-      display: flex;
-      width: 100%;
-
-      @media (min-width: 768px) {
-        justify-content: flex-end;
-      }
+    @media (min-width: 460px) {
+      .logo-region { display: inline; }
     }
 
-    /* Desktop */
-    @media (min-width: 768px) {
-      .menu-toggle {
-        display: none;
-      }
-
+    @media (min-width: 960px) {
+      .inner { gap: var(--space-lg); }
+      .header-actions { display: contents; }
+      .logo { margin-right: auto; }
+      .header-controls { order: 2; }
+      .menu-toggle { display: none; }
       .nav {
-        display: flex !important;
-        flex-direction: row !important;
-        gap: 1.5rem;
-        padding: 0 !important;
-        position: static !important; /* Reset mobile positioning */
-        box-shadow: none !important; /* Reset mobile shadow */
-        border-top: none !important; /* Reset mobile border */
-        background: transparent !important; /* Reset mobile background */
-        top: auto !important;
-        left: auto !important;
-        right: auto !important;
-        z-index: auto !important;
+        display: flex;
+        position: static;
+        flex-direction: row;
+        gap: var(--space-md);
+        padding: 0;
+        box-shadow: none;
       }
-
-      .nav a {
-        border: none !important;
-        padding: 0 !important;
-      }
-    }
-
-    /* Accessibility helper */
-    .sr-only {
-      position: absolute;
-      left: -9999px;
     }
   </style>
 </header>

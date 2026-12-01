@@ -7,6 +7,7 @@ import Icon from "./Icon.astro";
     <!-- LEFT: brand -->
     <div class="footer-brand">
       <div class="footer-logo">
+        <Icon name="MountainSnow" size={28} noBackground notInteractive />
         <span class="logo-text">Na stezce českem</span>
         <a href="/co-vylepsit" class="version">v 0.75</a>
       </div>
@@ -15,7 +16,7 @@ import Icon from "./Icon.astro";
     </div>
 
     <!-- RIGHT: navigation -->
-    <nav class="footer-nav">
+    <nav class="footer-nav" aria-label="Navigace v patičce">
       <a href="/">Domů</a>
       <a href="/itinerar">Itinerář</a>
       <a href="/mapa-etapy">Mapa etapy</a>
@@ -60,15 +61,15 @@ import Icon from "./Icon.astro";
   .footer {
     margin-top: 40px;
     padding: 32px 16px 24px;
-    background: var(--color-primary-dark);
-    color: var(--color-text-light);
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--color-surface);
+    color: var(--color-primary-dark);
+    border-top: 1px solid var(--color-border);
     font-size: 0.9rem;
   }
 
   /* TOP */
   .footer-inner {
-    max-width: 1100px;
+    max-width: var(--max-width);
     margin: 0 auto;
 
     display: flex;
@@ -95,14 +96,14 @@ import Icon from "./Icon.astro";
   .logo-text {
     font-weight: 600;
     font-size: 1.2rem;
-    color: var(--color-text-light);
-    font-family: var(--font-serif);
+    color: var(--color-primary-dark);
+    font-family: var(--font-sans);
   }
 
   .version {
     font-size: 0.7rem;
-    color: rgba(255, 255, 255, 0.6);
-    background: rgba(255, 255, 255, 0.1);
+    color: var(--color-text-muted);
+    background: var(--color-border);
     padding: 3px 8px;
     border-radius: 6px;
     text-decoration: none;
@@ -110,7 +111,7 @@ import Icon from "./Icon.astro";
 
   .footer-subtitle {
     font-size: 0.85rem;
-    color: rgba(255, 255, 255, 0.7);
+    color: var(--color-text-muted);
   }
 
   /* NAV */
@@ -130,9 +131,9 @@ import Icon from "./Icon.astro";
 
   .footer-nav a {
     text-decoration: none;
-    color: rgba(255, 255, 255, 0.8);
+    color: var(--color-text);
     font-size: 0.9rem;
-    transition: var(--transition-base);
+    transition: color 0.2s ease;
   }
 
   .footer-nav a:hover {
@@ -141,12 +142,12 @@ import Icon from "./Icon.astro";
 
   /* BOTTOM */
   .footer-bottom {
-    max-width: 1100px;
+    max-width: var(--max-width);
     margin: 24px auto 0;
     display: flex;
     gap: 24px;
     justify-content: space-between;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 1px solid var(--color-border);
     padding-top: 24px;
     flex-wrap: wrap;
   }

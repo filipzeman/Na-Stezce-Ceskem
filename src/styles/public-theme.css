@@ -1,0 +1,52 @@
+/* Public pages and their offline shells share these overrides. */
+.public-site {
+  --color-bg: #f8f8f3;
+  --color-surface: #fffefa;
+  --color-surface-muted: #efefe7;
+  --color-border: #d7ded3;
+  --color-primary-dark: #143831;
+  --color-text: #173a33;
+  --color-text-muted: #4a6058;
+  --color-text-light: #fff;
+  --color-primary: #365d40;
+  --color-primary-hover: #284b32;
+  --color-accent: #4f7355;
+  --color-step: #5b7458;
+  --font-display: Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --space-xl: 32px;
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+  font-family: var(--font-sans);
+}
+
+.public-site :where(a, button):focus-visible {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--color-surface);
+}
+
+.public-site .btn {
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+}
+
+.public-site .btn-primary:hover {
+  background: var(--color-primary-hover);
+}
+
+.public-site .btn-secondary {
+  color: var(--color-primary-dark);
+  border-color: var(--color-primary);
+}
+
+.public-site :where(.header, .footer, .home) .icon.site-icon {
+  color: inherit;
+}
+
+.public-site .home .site-icon.not-interactive,
+.public-site :where(.header, .footer) .site-icon.not-interactive {
+  width: auto;
+  height: auto;
+  min-width: 0;
+}
