@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Modal from "../../ui/Modal";
 import Input from "../../ui/Input";
 import Button from "../../ui/Button";
+import RichTextField from "../../ui/RichTextField";
 
 import type { Post } from "../../../types/post";
 
@@ -128,21 +129,7 @@ export default function PostEditorModal({
           />
         </div>
 
-        <div className="input-group">
-          <label className="input-label">
-            Obsah (Markdown) | Pordporuje nadpisy, odkazy, seznamy ...
-          </label>
-
-          <textarea
-            className="textarea textarea-content"
-            value={content}
-            onChange={(e) =>
-              setContent(
-                e.target.value
-              )
-            }
-          />
-        </div>
+        <RichTextField key={post?.id ?? "new"} label="Obsah" value={content} onChange={setContent} variant="article" />
 
         <label className="checkbox-row">
           <input

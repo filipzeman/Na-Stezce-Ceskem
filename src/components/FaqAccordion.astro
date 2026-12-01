@@ -1,9 +1,9 @@
 ---
-import { marked } from "marked";
+import { renderMarkdown } from "../lib/renderMarkdown";
 
 const { question, answer } = Astro.props;
 
-const parsedAnswer = marked.parse(answer) || "<p>Odpověď není k dispozici.</p>";
+const parsedAnswer = renderMarkdown(answer).trim() || "<p>Odpověď není k dispozici.</p>";
 ---
 
 <div class="faq-item">

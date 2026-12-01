@@ -66,6 +66,12 @@ export default function FAQSection() {
     [items]
   );
 
+  const categories = useMemo(
+    () => [...new Set(items.flatMap(({ category }) => category?.trim() ? [category] : []))]
+      .sort((a, b) => a.localeCompare(b, "cs")),
+    [items],
+  );
+
   function handleCreate() {
     setEditingItem(null);
 
@@ -135,6 +141,7 @@ export default function FAQSection() {
       <FAQEditorModal
         open={modalOpen}
         item={editingItem}
+        categories={categories}
         onClose={() => setModalOpen(false)}
         onSave={handleSave}
       />

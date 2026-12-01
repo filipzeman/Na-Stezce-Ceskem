@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import Modal from "../../ui/Modal";
 import Button from "../../ui/Button";
+import RichTextField from "../../ui/RichTextField";
 import Input from "../../ui/Input";
 
 import type { FaqItem } from "../../../types/faq";
@@ -10,6 +11,7 @@ interface FAQEditorModalProps {
   open: boolean;
 
   item: FaqItem | null;
+  categories: string[];
 
   onClose: () => void;
 
@@ -21,6 +23,7 @@ interface FAQEditorModalProps {
 export default function FAQEditorModal({
   open,
   item,
+  categories,
   onClose,
   onSave,
 }: FAQEditorModalProps) {
@@ -32,11 +35,18 @@ export default function FAQEditorModal({
 
   const [category, setCategory] =
     useState("");
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [newCategory, setNewCategory] = useState("");
+  const [categoryError, setCategoryError] = useState("");
+  const categoryId = useId();
 
   const [isPublished, setIsPublished] =
     useState(true);
 
   useEffect(() => {
+    setAddingCategory(false);
+    setNewCategory("");
+    setCategoryError("");
     if (item) {
       setQuestion(item.question);
       setAnswer(item.answer);
@@ -51,10 +61,23 @@ export default function FAQEditorModal({
   }, [item, open]);
 
   async function handleSubmit() {
+    let savedCategory = category || item?.category;
+    if (addingCategory) {
+      const name = newCategory.trim().replace(/\s+/g, " ");
+      const normalize = (value: string) =>
+        value.trim().replace(/\s+/g, " ").normalize("NFC").toLocaleLowerCase("cs");
+      savedCategory = categories.find((existing) => normalize(existing) === normalize(name)) ?? name;
+    }
+
+    if ((addingCategory || !item) && !savedCategory?.trim()) {
+      setCategoryError(addingCategory ? "Zadejte název nové kategorie." : "Vyberte kategorii.");
+      return;
+    }
+
     await onSave({
       question,
       answer,
-      category,
+      category: savedCategory,
       is_published: isPublished,
     });
   }
@@ -76,27 +99,49 @@ export default function FAQEditorModal({
           }
         />
 
+        <RichTextField key={item?.id ?? "new"} label="Odpověď" value={answer} onChange={setAnswer} variant="faq" />
+
         <div className="input-group">
-          <label className="input-label">
-            Odpověď
-          </label>
-
-          <textarea
-            className="textarea"
-            value={answer}
-            onChange={(e) =>
-              setAnswer(e.target.value)
-            }
-          />
+          <label className="input-label" htmlFor={categoryId}>Kategorie</label>
+          <select
+            id={categoryId}
+            className={`input${categoryError && !addingCategory ? " error" : ""}`}
+            value={addingCategory ? "new" : category ? `existing:${category}` : ""}
+            aria-invalid={Boolean(categoryError) && !addingCategory}
+            aria-describedby={categoryError && !addingCategory ? `${categoryId}-error` : undefined}
+            onChange={(event) => {
+              const value = event.target.value;
+              setAddingCategory(value === "new");
+              setCategoryError("");
+              if (value !== "new") setCategory(value.slice("existing:".length));
+            }}
+          >
+            <option value="" disabled>{item ? "Bez kategorie" : "Vyberte kategorii"}</option>
+            {category && !categories.includes(category) && (
+              <option value={`existing:${category}`}>{category.trim() || "Bez kategorie"}</option>
+            )}
+            {categories.map((name) => <option key={name} value={`existing:${name}`}>{name}</option>)}
+            <option value="new">+ Nová kategorie…</option>
+          </select>
+          {categoryError && !addingCategory && <p id={`${categoryId}-error`} className="input-error" role="alert">{categoryError}</p>}
         </div>
-
-        <Input
-          label="Kategorie"
-          value={category}
-          onChange={(e) =>
-            setCategory(e.target.value)
-          }
-        />
+        {addingCategory && (
+          <div className="input-group">
+            <label className="input-label" htmlFor={`${categoryId}-new`}>Název nové kategorie</label>
+            <input
+              id={`${categoryId}-new`}
+              className={`input${categoryError ? " error" : ""}`}
+              value={newCategory}
+              aria-invalid={Boolean(categoryError)}
+              aria-describedby={categoryError ? `${categoryId}-error` : undefined}
+              onChange={(event) => {
+                setNewCategory(event.target.value);
+                setCategoryError("");
+              }}
+            />
+            {categoryError && <p id={`${categoryId}-error`} className="input-error" role="alert">{categoryError}</p>}
+          </div>
+        )}
 
         <label className="checkbox-row">
           <input

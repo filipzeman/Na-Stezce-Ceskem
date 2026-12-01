@@ -17,11 +17,11 @@ interface SidebarProps {
 }
 
 export const navigationItems = [
-  {
-    key: "dashboard",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-  },
+  // {
+  //   key: "dashboard",
+  //   label: "Dashboard",
+  //   icon: LayoutDashboard,
+  // },
   {
     key: "faq",
     label: "FAQ",
@@ -37,11 +37,11 @@ export const navigationItems = [
     label: "Články",
     icon: FileText,
   },
-  {
-    key: "images",
-    label: "Obrázky",
-    icon: Image,
-  },
+  // {
+  //   key: "images",
+  //   label: "Obrázky",
+  //   icon: Image,
+  // },
   {
     key: "settings",
     label: "Nastavení",

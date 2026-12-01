@@ -14,23 +14,16 @@ export default function Modal({
   children,
   onClose,
 }: ModalProps) {
-  if (!open) return null;
-
-
   useEffect(() => {
-  if (open) {
-    document.body.style.overflow =
-      "hidden";
-  } else {
-    document.body.style.overflow =
-      "";
-  }
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
 
-  return () => {
-    document.body.style.overflow =
-      "";
-  };
-}, [open]);
+  if (!open) return null;
 
   return (
     <div
