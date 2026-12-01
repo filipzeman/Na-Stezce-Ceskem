@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
-import { marked } from "marked";
+import { renderMarkdown } from "../../lib/renderMarkdown";
 
 import { getPostBySlug } from "../../lib/posts";
 
@@ -13,7 +13,7 @@ if (!post) {
   return Astro.redirect("/404");
 }
 
-const renderedContent = marked.parse(post.content || "");
+const renderedContent = renderMarkdown(post.content);
 ---
 
 <BaseLayout title={post.title}>

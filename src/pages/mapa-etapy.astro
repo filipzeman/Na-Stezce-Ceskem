@@ -17,6 +17,11 @@ const mapUrl = "https://mapy.com/s/fevazepaka";
           target="_blank">Mapy.cz</a
         >.
       </p>
+      <p>
+        Trasu vyznačil autor trasy - <a href="https://www.stezkaceskem.cz/" target="_blank"
+          >Stezka Českem</a
+        >.
+      </p>
     </div>
   </section>
 
@@ -33,6 +38,7 @@ const mapUrl = "https://mapy.com/s/fevazepaka";
     </div>
 
     <div class="map-actions">
+      <a href="/routes/orlicke-hory.gpx" download class="btn btn-primary"> Stáhnout trasu (GPX)</a>
       <a id="map-link" href={mapUrl} target="_blank" class="btn btn-secondary">
         Otevřít v Mapy.cz
       </a>
@@ -119,6 +125,8 @@ const mapUrl = "https://mapy.com/s/fevazepaka";
 
   .map-actions {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
     justify-content: flex-end;
   }
 </style>

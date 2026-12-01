@@ -116,25 +116,7 @@ Display basic statistics:
 
 ---
 
-# Phase 5 – Export & Planning Tools
-
-### Printable Itinerary
-Special print layout for itinerary pages.
-
-### PDF Export
-Export filtered itineraries as PDF:
-- navigation points
-- accommodation list
-- services overview
-
-Use cases:
-- printed guide
-- offline reference
-- trip planning
-
----
-
-# Phase 6 – User Preferences
+# Phase 5 – User Preferences
 
 User preferences stored locally in the browser.
 
@@ -157,7 +139,7 @@ Preferences stored via `localStorage`.
 
 ---
 
-# Phase 7 – Navigation Improvements
+# Phase 6 – Navigation Improvements
 
 ### Map View
 Simple map showing:
@@ -167,7 +149,7 @@ Simple map showing:
 
 ---
 
-# Phase 8 – Community Features
+# Phase 7 – Community Features
 
 ### Trail Issue Reporting
 Allow hikers to report problems:
