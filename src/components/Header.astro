@@ -34,10 +34,18 @@ const { settings } = Astro.props as Props;
     </div>
 
     <nav id="nav" class="nav" aria-label="Hlavní navigace">
-      <a href="/" class:list={[{ active: currentPath === "/" }]} aria-current={currentPath === "/" ? "page" : undefined}>Úvod</a>
+      <a
+        href="/"
+        class:list={[{ active: currentPath === "/" }]}
+        aria-current={currentPath === "/" ? "page" : undefined}>Úvod</a
+      >
       {
         firstLevelNavigationItems.map((item) => (
-          <a href={`/${item.slug}`} class={currentPath === `/${item.slug}` ? "active" : ""} aria-current={currentPath === `/${item.slug}` ? "page" : undefined}>
+          <a
+            href={`/${item.slug}`}
+            class={currentPath === `/${item.slug}` ? "active" : ""}
+            aria-current={currentPath === `/${item.slug}` ? "page" : undefined}
+          >
             {item.name}
           </a>
         ))
@@ -89,7 +97,10 @@ const { settings } = Astro.props as Props;
       border-bottom: 1px solid var(--color-border);
     }
 
-    .inner, .header-actions, .header-controls, .logo {
+    .inner,
+    .header-actions,
+    .header-controls,
+    .logo {
       display: flex;
       align-items: center;
     }
@@ -107,7 +118,9 @@ const { settings } = Astro.props as Props;
       gap: var(--space-sm);
     }
 
-    .header-controls { flex-shrink: 0; }
+    .header-controls {
+      flex-shrink: 0;
+    }
 
     .logo {
       gap: var(--space-sm);
@@ -117,7 +130,9 @@ const { settings } = Astro.props as Props;
       text-decoration: none;
     }
 
-    .logo-title { line-height: 1.2; }
+    .logo-title {
+      line-height: 1.2;
+    }
 
     .logo-region {
       display: none;
@@ -145,7 +160,10 @@ const { settings } = Astro.props as Props;
       color: var(--color-primary-dark);
     }
 
-    .menu-toggle:hover, .menu-toggle.active { background: var(--color-surface-muted); }
+    .menu-toggle:hover,
+    .menu-toggle.active {
+      background: var(--color-surface-muted);
+    }
 
     .nav {
       display: none;
@@ -157,32 +175,48 @@ const { settings } = Astro.props as Props;
       box-shadow: var(--shadow-md);
     }
 
-    .nav.open { display: flex; }
+    .nav.open {
+      display: flex;
+    }
 
     .nav a {
       padding: var(--space-sm) 0;
       color: var(--color-text);
       text-decoration: none;
       white-space: nowrap;
-      font-size: .9rem;
+      font-size: 0.9rem;
     }
 
-    .nav a:hover, .nav a.active {
+    .nav a:hover,
+    .nav a.active {
       text-decoration: underline;
-      text-underline-offset: .4em;
+      text-underline-offset: 0.4em;
       text-decoration-thickness: 2px;
+      font-weight: 500;
     }
 
     @media (min-width: 460px) {
-      .logo-region { display: inline; }
+      .logo-region {
+        display: inline;
+      }
     }
 
     @media (min-width: 960px) {
-      .inner { gap: var(--space-lg); }
-      .header-actions { display: contents; }
-      .logo { margin-right: auto; }
-      .header-controls { order: 2; }
-      .menu-toggle { display: none; }
+      .inner {
+        gap: var(--space-lg);
+      }
+      .header-actions {
+        display: contents;
+      }
+      .logo {
+        margin-right: auto;
+      }
+      .header-controls {
+        order: 2;
+      }
+      .menu-toggle {
+        display: none;
+      }
       .nav {
         display: flex;
         position: static;
