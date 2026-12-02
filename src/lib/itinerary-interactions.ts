@@ -147,3 +147,32 @@ export function initializeItinerary(root: ParentNode) {
   );
   return () => listeners.abort();
 }
+
+export function initializeItineraryFilters(
+  root: ParentNode & EventTarget,
+  showFilter: (filter: string | null) => boolean
+) {
+  const listeners = new AbortController();
+  const options = { signal: listeners.signal };
+
+  root.addEventListener("click", (event) => {
+    if (!(event instanceof MouseEvent) || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target instanceof Element
+      ? event.target.closest<HTMLAnchorElement>("a[data-itinerary-filter]")
+      : null;
+    if (!link) return;
+
+    const url = new URL(link.href);
+    if (!showFilter(url.searchParams.get("filtr"))) return;
+    event.preventDefault();
+    if (url.href !== location.href) history.pushState(null, "", url);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, options);
+
+  window.addEventListener("popstate", () => {
+    if (!showFilter(new URLSearchParams(location.search).get("filtr"))) location.reload();
+  }, options);
+
+  return () => listeners.abort();
+}

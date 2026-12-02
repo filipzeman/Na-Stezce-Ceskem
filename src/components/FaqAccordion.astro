@@ -3,7 +3,7 @@ import { renderMarkdown } from "../lib/renderMarkdown";
 
 const { question, answer } = Astro.props;
 
-const parsedAnswer = renderMarkdown(answer).trim() || "<p>Odpověď není k dispozici.</p>";
+const parsedAnswer = renderMarkdown(answer, { breaks: true }).trim() || "<p>Odpověď není k dispozici.</p>";
 ---
 
 <div class="faq-item">
@@ -75,6 +75,14 @@ const parsedAnswer = renderMarkdown(answer).trim() || "<p>Odpověď není k disp
     padding: var(--space-md);
     color: var(--color-text); /* Zvýšený kontrast */
     line-height: 1.6;
+  }
+
+  .faq-content :global(p) {
+    margin: 0 0 var(--space-md);
+  }
+
+  .faq-content :global(p:last-child) {
+    margin-bottom: 0;
   }
 </style>
 

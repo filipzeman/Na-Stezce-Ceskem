@@ -1,7 +1,7 @@
-﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ItineraryView from "./ItineraryView";
 import PointDetailView from "./PointDetailView";
-import { initializeItinerary } from "../lib/itinerary-interactions";
+import { initializeItinerary, initializeItineraryFilters } from "../lib/itinerary-interactions";
 import { loadOfflineGuide, type OfflineGuidePayload } from "../lib/offlineGuide";
 import { resolvePointRoute } from "../utils/getPointsSlug";
 import { getDetailServices } from "../utils/itinerary";
@@ -16,7 +16,14 @@ function DownloadedItinerary({ guide }: { guide: OfflineGuidePayload }) {
       })),
     [guide]
   );
-  const filter = new URLSearchParams(window.location.search).get("filtr");
+  const [filter, setFilter] = useState(() => new URLSearchParams(window.location.search).get("filtr"));
+  useEffect(() => {
+    if (!root.current) return;
+    return initializeItineraryFilters(root.current, (nextFilter) => {
+      setFilter(nextFilter);
+      return true;
+    });
+  }, []);
   useEffect(() => {
     if (root.current) return initializeItinerary(root.current);
   }, [points, filter]);

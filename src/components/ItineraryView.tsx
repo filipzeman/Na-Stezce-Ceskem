@@ -7,11 +7,12 @@ import "../styles/itinerary-view.css";
 export default function ItineraryView({
   points,
   filter,
+  includeFilterTemplates = false,
 }: {
   points: ItineraryPoint[];
   filter: string | null;
+  includeFilterTemplates?: boolean;
 }) {
-  const pointsToRender = getItineraryPoints(points, filter);
   return (
     <div className="guide-itinerary">
       <section className="container intro-compact">
@@ -37,6 +38,8 @@ export default function ItineraryView({
               key={f.key}
               href={`/itinerar?filtr=${f.key}`}
               className={`filter-icon ${(filter ?? "vse") === f.key ? "active" : ""}`}
+              data-itinerary-filter={f.key}
+              aria-current={(filter ?? "vse") === f.key ? "true" : undefined}
               aria-label={f.label}
             >
               <Icon name={f.icon} size={18} />
@@ -47,22 +50,38 @@ export default function ItineraryView({
 
       <section className="container points">
         <div className="points-ssr">
-          {pointsToRender.length === 0 && (
-            <p className="text-center text-muted">
-              Bohužel nejsou k dispozici žádná data (technická chyba), prosím dejte nám o tom vědět
-              pomocí kontaktního formuláře, moc děkujeme.
-            </p>
-          )}
-          {pointsToRender.map((point, index) => (
-            <PointCard
-              key={"points" in point ? `group:${point.location_id}` : point.id}
-              filter={filter}
-              point={point}
-              last={index === pointsToRender.length - 1}
-            />
-          ))}
+          <ItineraryCards points={points} filter={filter} />
         </div>
       </section>
+
+      {includeFilterTemplates && filters
+        .filter(({ key }) => key !== (filter ?? "vse"))
+        .map(({ key }) => (
+          <template key={key} data-itinerary-template={key}>
+            <ItineraryCards points={points} filter={key} />
+          </template>
+        ))}
     </div>
   );
+}
+
+function ItineraryCards({ points, filter }: { points: ItineraryPoint[]; filter: string | null }) {
+  const pointsToRender = getItineraryPoints(points, filter);
+  if (!pointsToRender.length) {
+    return (
+      <p className="text-center text-muted">
+        Bohužel nejsou k dispozici žádná data (technická chyba), prosím dejte nám o tom vědět
+        pomocí kontaktního formuláře, moc děkujeme.
+      </p>
+    );
+  }
+
+  return pointsToRender.map((point, index) => (
+    <PointCard
+      key={"points" in point ? `group:${point.location_id}` : point.id}
+      filter={filter}
+      point={point}
+      last={index === pointsToRender.length - 1}
+    />
+  ));
 }

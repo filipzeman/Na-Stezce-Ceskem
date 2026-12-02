@@ -1,4 +1,5 @@
 import { getSupabase } from "./supabase";
+import { slugFromPostTitle } from "../utils/slugify";
 
 import type { Post } from "../types/post";
 
@@ -15,7 +16,18 @@ export async function getPublishedPosts() {
     throw error;
   }
 
-  return (data ?? []) as Post[];
+  const posts = (data ?? []) as Post[];
+  const used = new Set(["offline-pruvodce", ...posts.flatMap((post) => post.slug?.trim() || [])]);
+
+  return posts.map((post) => {
+    if (post.slug?.trim()) return post;
+
+    const base = slugFromPostTitle(post.title) || "clanek";
+    let slug = base;
+    for (let suffix = 2; used.has(slug); suffix++) slug = `${base}-${suffix}`;
+    used.add(slug);
+    return { ...post, slug };
+  });
 }
 
 export async function getPostBySlug(slug: string) {
@@ -26,9 +38,8 @@ export async function getPostBySlug(slug: string) {
     .eq("is_published", true)
     .single();
 
-  if (error) {
-    return null;
-  }
-
-  return data as Post;
+  if (!error) return data as Post;
+  if (error.code !== "PGRST116") return null;
+  // Older published rows may not yet have a stored slug.
+  return (await getPublishedPosts()).find((post) => post.slug === slug) ?? null;
 }

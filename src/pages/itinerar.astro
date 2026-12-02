@@ -3,39 +3,36 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { getSupabase } from "../lib/supabase.ts";
 import ItineraryView from "../components/ItineraryView";
 
-import type { Point } from "../types/point";
+import { getSettingsObject } from "../lib/settings";
+import type { ItineraryPoint } from "../types/point";
 
 const supabase = getSupabase();
-let { data } = await supabase.from("points").select("*").order("km", { ascending: true });
-const { data: detailsData } = await supabase.from("point_details").select("*");
+const [{ data, error }, { data: detailsData, error: detailsError }, settings] = await Promise.all([
+  supabase
+    .from("points")
+    .select("id,km,category,type,latitude,longitude,location_id,location_name,point_name,navigation_color,phone,email,website,opening_info,note,hikers_welcome")
+    .order("km", { ascending: true }),
+  supabase.from("point_details").select("point_id,location_id,location_name,active"),
+  getSettingsObject(),
+]);
 
-const safeData = Array.isArray(data) ? data : [];
-const safeDetailsData = Array.isArray(detailsData) ? detailsData : [];
-
-const detailsMap = new Map(
-  safeDetailsData.map((detail) => [detail.point_id, detail]),
-);
-
-let points = safeData.map((point) => ({
+if (error || detailsError) console.error("Could not load itinerary data:", error ?? detailsError);
+const detailsMap = new Map((detailsData ?? []).map((detail) => [detail.point_id, detail]));
+const points = (data ?? []).map((point) => ({
   ...point,
   details: detailsMap.get(point.id) ?? null,
-})) as Point[];
-
-if (!points.length) {
-  console.error("Nenalezena žádná data o bodech.");
-} else {
-  console.log(`Načteno ${points.length} bodů z databáze.`);
-}
+})) as ItineraryPoint[];
 
 const filter = Astro.url.searchParams.get("filtr");
+const includeFilterTemplates = !filter || filter === "vse";
 ---
 
-<BaseLayout title="Itinerář | Orlické hory">
+<BaseLayout title="Itinerář | Orlické hory" settings={settings}>
   <aside id="guide-tip" class="container guide-tip" hidden>
     <button type="button" data-guide-open>Chystáte se mimo signál? Stáhněte si průvodce.</button>
     <button type="button" data-guide-dismiss aria-label="Skrýt tip ke stažení">×</button>
   </aside>
-  <ItineraryView points={points} filter={filter} />
+  <ItineraryView points={points} filter={filter} includeFilterTemplates={includeFilterTemplates} />
 </BaseLayout>
 
 <style>
@@ -61,7 +58,66 @@ const filter = Astro.url.searchParams.get("filtr");
 </style>
 
 <script>
-  import { initializeItinerary } from "../lib/itinerary-interactions";
+  import { initializeItinerary, initializeItineraryFilters } from "../lib/itinerary-interactions";
+
   const itinerary = document.querySelector(".guide-itinerary");
-  if (itinerary) initializeItinerary(itinerary);
+  const list = itinerary?.querySelector(".points-ssr");
+
+  if (itinerary && list) {
+    let cleanup = initializeItinerary(itinerary);
+    let activeFilter = new URLSearchParams(location.search).get("filtr") ?? "vse";
+    const lists = new Map<string, Node[]>();
+    function collectTemplates(root: ParentNode) {
+      for (const template of root.querySelectorAll<HTMLTemplateElement>("template[data-itinerary-template]")) {
+        const key = template.dataset.itineraryTemplate;
+        if (key && key !== activeFilter && !lists.has(key)) {
+          lists.set(key, Array.from(template.content.childNodes));
+        }
+        template.remove();
+      }
+    }
+
+    collectTemplates(itinerary);
+
+    if (lists.size === 0) {
+      // Let the selected list paint before asking for the other categories.
+      requestAnimationFrame(() => setTimeout(async () => {
+        try {
+          const response = await fetch("/itinerar", { priority: "low" });
+          if (!response.ok) return;
+
+          const document = new DOMParser().parseFromString(await response.text(), "text/html");
+          const source = document.querySelector(".guide-itinerary");
+          const defaultList = source?.querySelector(".points-ssr");
+          if (!source || !defaultList) return;
+
+          if (activeFilter !== "vse") lists.set("vse", Array.from(defaultList.childNodes));
+          collectTemplates(source);
+        } catch {
+          // The category links remain usable as ordinary navigation.
+        }
+      }, 0));
+    }
+
+    initializeItineraryFilters(itinerary, (filter) => {
+      const key = filter ?? "vse";
+      if (key === activeFilter) return true;
+      const next = lists.get(key);
+      if (!next) return false;
+
+      cleanup?.();
+      lists.set(activeFilter, Array.from(list.childNodes));
+      list.replaceChildren(...next);
+      lists.delete(key);
+      activeFilter = key;
+      for (const link of itinerary.querySelectorAll<HTMLAnchorElement>("[data-itinerary-filter]")) {
+        const active = link.dataset.itineraryFilter === key;
+        link.classList.toggle("active", active);
+        if (active) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      }
+      cleanup = initializeItinerary(itinerary);
+      return true;
+    });
+  }
 </script>
