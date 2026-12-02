@@ -4,6 +4,7 @@ import Footer from "../components/Footer.astro";
 import "../styles/globals.css";
 import "../styles/tokens.css";
 import "../styles/utilities.css";
+import "../styles/public-theme.css";
 
 import { getSettingsObject } from "../lib/settings.ts";
 
@@ -64,7 +65,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site || "https://orlicke-
     <link rel="manifest" href="/manifest.webmanifest" />
   </head>
 
-  <body data-offline-shell={offlineShell ? "" : undefined}>
+  <body class="public-site" data-offline-shell={offlineShell ? "" : undefined}>
     <Header settings={settings} />
     <main class="page">
       <slot />
