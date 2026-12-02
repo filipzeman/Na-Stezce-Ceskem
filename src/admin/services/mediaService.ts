@@ -1,4 +1,6 @@
 import { getSupabase } from "../../lib/supabase";
+import { createPointPhotoVariants } from "../../utils/image";
+import { pointPhotoThumbnailPath } from "../../utils/pointPhoto";
 
 const BUCKET = "images";
 const ABSOLUTE_URL_RE = /^https?:\/\//i;
@@ -7,6 +9,7 @@ const STORAGE_PUBLIC_PREFIX = `/storage/v1/object/public/${BUCKET}/`;
 export interface UploadedImage {
   path: string;
   publicUrl: string;
+  thumbnailUrl?: string;
 }
 
 function toStoragePath(pathOrUrl: string): string {
@@ -59,24 +62,37 @@ export function toPublicImageUrl(pathOrUrl: string): string {
 export function toUploadedImage(pathOrUrl: string): UploadedImage {
   const path = toStoragePath(pathOrUrl);
 
+  const thumbnailPath = pointPhotoThumbnailPath(path);
   return {
     path,
     publicUrl: toPublicImageUrl(pathOrUrl),
+    thumbnailUrl: thumbnailPath ? toPublicImageUrl(thumbnailPath) : undefined,
   };
 }
 
 export async function uploadImage(file: File, folder: string): Promise<UploadedImage> {
-  const supabase = getSupabase();
+  const path = `${folder}/${Date.now()}-${crypto.randomUUID()}-gallery.jpg`;
+  const thumbnailPath = pointPhotoThumbnailPath(path);
+  if (!thumbnailPath) throw new Error("Invalid point photo folder.");
 
-  const extension = file.name.split(".").pop();
+  const { full, thumbnail } = await createPointPhotoVariants(file);
+  const bucket = getSupabase().storage.from(BUCKET);
+  const options = { contentType: "image/jpeg", cacheControl: "31536000" };
 
-  const filename = `${Date.now()}-${crypto.randomUUID()}.${extension}`;
+  // Publish the full photo only once its thumbnail is available.
+  const previewUpload = await bucket.upload(thumbnailPath, thumbnail, options);
+  if (previewUpload.error) throw previewUpload.error;
 
-  const path = `${folder}/${filename}`;
-
-  const { error } = await supabase.storage.from(BUCKET).upload(path, file);
-
-  if (error) {
+  try {
+    const fullUpload = await bucket.upload(path, full, options);
+    if (fullUpload.error) throw fullUpload.error;
+  } catch (error) {
+    try {
+      const cleanup = await bucket.remove([thumbnailPath]);
+      if (cleanup.error) console.error("Could not clean up photo thumbnail:", cleanup.error);
+    } catch (cleanupError) {
+      console.error("Could not clean up photo thumbnail:", cleanupError);
+    }
     throw error;
   }
 
@@ -88,7 +104,8 @@ export async function deleteImage(path: string) {
 
   console.log("Deleting image with path:", path);
 
-  const result = await supabase.storage.from(BUCKET).remove([path]);
+  const thumbnailPath = pointPhotoThumbnailPath(path);
+  const result = await supabase.storage.from(BUCKET).remove(thumbnailPath ? [path, thumbnailPath] : [path]);
 
   console.log("Delete result:", result);
 
@@ -112,7 +129,7 @@ export async function listImages(folder: string): Promise<UploadedImage[]> {
     throw error;
   }
 
-  return (data ?? []).map((file) => {
+  return (data ?? []).filter((file) => file.id).map((file) => {
     const path = `${folder}/${file.name}`;
 
     return toUploadedImage(path);

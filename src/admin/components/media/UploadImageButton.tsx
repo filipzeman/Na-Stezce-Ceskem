@@ -3,7 +3,6 @@ import { useState } from "react";
 import Button from "../../ui/Button";
 
 import { uploadImage, type UploadedImage } from "../../services/mediaService";
-import { optimizeImage } from "../../../utils/image";
 
 interface Props {
   folder: string;
@@ -17,15 +16,12 @@ export default function UploadImageButton({ folder, onUploaded }: Props) {
     const file = e.target.files?.[0];
 
     if (!file) return;
+    e.target.value = "";
 
     try {
       setLoading(true);
 
-      const optimized = await optimizeImage(file);
-
-      const uploaded = await uploadImage(optimized, folder);
-
-      console.log("uploaded object:", uploaded);
+      const uploaded = await uploadImage(file, folder);
 
       onUploaded(uploaded);
     } catch (err) {

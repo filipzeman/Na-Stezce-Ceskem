@@ -10,4 +10,15 @@ export default defineConfig({
   integrations: [react(), offlineShell()],
   output: "server",
   adapter: vercel(),
+  vite: {
+    plugins: [{
+      name: "bundle-markdown-sanitizer",
+      config(_, { command }) {
+        if (command === "build") {
+          // Resolve the sanitizer's CommonJS-to-ESM imports at build time.
+          return { ssr: { noExternal: ["sanitize-html", "htmlparser2", "is-plain-object"] } };
+        }
+      },
+    }],
+  },
 });

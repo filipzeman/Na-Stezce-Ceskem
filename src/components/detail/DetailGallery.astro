@@ -1,116 +1,138 @@
 ---
-const { images = [] } = Astro.props;
+interface Props {
+  images: { fullUrl: string; thumbnailUrl: string }[];
+}
+
+const { images } = Astro.props;
 ---
 
 {images.length > 0 && (
   <>
     <!-- THUMBNAILS -->
     <div class="gallery">
-      {images.map((img: string, index: number) => (
+      {images.map(({ fullUrl, thumbnailUrl }, index) => (
         <img
-          src={img}
+          src={thumbnailUrl}
+          data-full-src={fullUrl}
           alt=""
           loading="lazy"
           class="gallery-img"
-          data-index={index}
+          tabindex="0"
+          role="button"
+          aria-label={`Zobrazit fotografii ${index + 1}`}
         />
       ))}
     </div>
 
     <!-- FULLSCREEN VIEWER -->
     <div id="viewer" class="viewer hidden">
-      <img id="viewer-img" />
+      <img id="viewer-img" alt="" />
 
-      <button id="close-btn" class="viewer-close">✕</button>
+      <button id="close-btn" class="viewer-close" type="button" aria-label="Zavřít fotografii">✕</button>
 
-      <button id="prev-btn" class="viewer-nav left">‹</button>
-      <button id="next-btn" class="viewer-nav right">›</button>
+      <button id="prev-btn" class="viewer-nav left" type="button" aria-label="Předchozí fotografie">‹</button>
+      <button id="next-btn" class="viewer-nav right" type="button" aria-label="Další fotografie">›</button>
     </div>
   </>
 )}
 
 <!-- CLIENT SCRIPT -->
-<script is:client>
-  window.addEventListener("DOMContentLoaded", () => {
-    const galleryImages = Array.from(document.querySelectorAll(".gallery-img"));
+<script>
+  const gallery = document.querySelector(".gallery");
+  const galleryImages = Array.from(gallery?.querySelectorAll<HTMLImageElement>(".gallery-img") ?? []);
+  const viewer = document.getElementById("viewer");
+  const viewerImg = document.querySelector<HTMLImageElement>("#viewer-img");
 
-    const viewer = document.getElementById("viewer");
-    const viewerImg = document.getElementById("viewer-img");
-
-    const closeBtn = document.getElementById("close-btn");
-    const prevBtn = document.getElementById("prev-btn");
-    const nextBtn = document.getElementById("next-btn");
-
+  if (gallery && viewer && viewerImg) {
     let currentIndex = 0;
-    let brokenCount = 0;
+    let pendingImage: HTMLImageElement | undefined;
+    let opener: HTMLImageElement | undefined;
 
-    function openViewer(index) {
-      if (galleryImages[index]?.classList.contains("gallery-img-broken")) return;
-      currentIndex = index;
-      viewerImg.src = galleryImages[index].src;
-      viewer.classList.remove("hidden");
+    function selectImage(img: HTMLImageElement) {
+      currentIndex = galleryImages.indexOf(img);
+      viewerImg!.src = img.src;
+      pendingImage = undefined;
+      const fullUrl = img.dataset.fullSrc;
+      if (!fullUrl || fullUrl === img.src) return;
+
+      const full = new Image();
+      pendingImage = full;
+      full.onload = () => {
+        if (pendingImage === full) viewerImg!.src = full.src;
+      };
+      full.src = fullUrl;
     }
 
     function closeViewer() {
-      viewer.classList.add("hidden");
+      if (viewer!.classList.contains("hidden")) return;
+      pendingImage = undefined;
+      viewer!.classList.add("hidden");
+      viewerImg!.removeAttribute("src");
+      opener?.focus();
     }
 
-    function showNext() {
-      currentIndex = (currentIndex + 1) % galleryImages.length;
-      viewerImg.src = galleryImages[currentIndex].src;
+    function move(direction: number) {
+      if (viewer!.classList.contains("hidden")) return;
+      for (let offset = 1; offset < galleryImages.length; offset++) {
+        const index = (currentIndex + direction * offset + galleryImages.length) % galleryImages.length;
+        if (!galleryImages[index].hidden) {
+          selectImage(galleryImages[index]);
+          return;
+        }
+      }
     }
 
-    function showPrev() {
-      currentIndex = (currentIndex - 1 + galleryImages.length) % galleryImages.length;
-      viewerImg.src = galleryImages[currentIndex].src;
-    }
+    const closeButton = document.getElementById("close-btn");
+    galleryImages.forEach((img) => {
+      const open = () => {
+        if (img.hidden) return;
+        opener = img;
+        selectImage(img);
+        viewer.classList.remove("hidden");
+        closeButton?.focus();
+      };
+      const handleError = () => {
+        const fullUrl = img.dataset.fullSrc;
+        if (fullUrl && img.src !== fullUrl) {
+          img.src = fullUrl;
+          return;
+        }
+        img.hidden = true;
+        if (galleryImages.every((image) => image.hidden)) gallery.classList.add("gallery-empty");
+      };
 
-    // click
-    galleryImages.forEach((img, index) => {
-      img.addEventListener("click", () => openViewer(index));
-      // image not cached offline (or otherwise unavailable) - hide instead of showing broken icon
-      img.addEventListener("error", () => {
-        img.classList.add("gallery-img-broken");
-        img.style.display = "none";
-        brokenCount += 1;
-        if (brokenCount === galleryImages.length) {
-          document.querySelector(".gallery")?.classList.add("gallery-empty");
+      img.addEventListener("click", open);
+      img.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          open();
         }
       });
+      img.addEventListener("error", handleError);
+      if (img.complete && img.naturalWidth === 0) handleError();
     });
 
-    // buttons
-    closeBtn?.addEventListener("click", closeViewer);
-    nextBtn?.addEventListener("click", showNext);
-    prevBtn?.addEventListener("click", showPrev);
-
-    // click outside image = close
-    viewer?.addEventListener("click", (e) => {
-      if (e.target === viewer) closeViewer();
+    closeButton?.addEventListener("click", closeViewer);
+    document.getElementById("next-btn")?.addEventListener("click", () => move(1));
+    document.getElementById("prev-btn")?.addEventListener("click", () => move(-1));
+    viewer.addEventListener("click", (event) => {
+      if (event.target === viewer) closeViewer();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeViewer();
+      if (event.key === "ArrowRight") move(1);
+      if (event.key === "ArrowLeft") move(-1);
     });
 
-    // ESC key
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeViewer();
-      if (e.key === "ArrowRight") showNext();
-      if (e.key === "ArrowLeft") showPrev();
-    });
-
-    // swipe
     let startX = 0;
-
-    viewer?.addEventListener("touchstart", (e) => {
-      startX = e.touches[0].clientX;
+    viewer.addEventListener("touchstart", (event) => {
+      startX = event.touches[0].clientX;
     });
-
-    viewer?.addEventListener("touchend", (e) => {
-      const endX = e.changedTouches[0].clientX;
-      const diff = startX - endX;
-
-      if (diff > 50) showNext();
-      if (diff < -50) showPrev();
+    viewer.addEventListener("touchend", (event) => {
+      const distance = startX - event.changedTouches[0].clientX;
+      if (Math.abs(distance) > 50) move(Math.sign(distance));
     });
-  });
+  }
 </script>
 
 <style>

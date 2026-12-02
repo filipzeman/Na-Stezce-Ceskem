@@ -1,8 +1,8 @@
 import { marked } from "marked";
 import sanitizeHtml from "sanitize-html";
 
-export function renderMarkdown(value: string | null | undefined): string {
-  const html = marked.parse(value ?? "", { async: false });
+export function renderMarkdown(value: string | null | undefined, { breaks = false } = {}): string {
+  const html = marked.parse(value ?? "", { async: false, breaks });
   return sanitizeHtml(html, {
     allowedTags: [...sanitizeHtml.defaults.allowedTags, "img", "del"],
     allowedAttributes: {

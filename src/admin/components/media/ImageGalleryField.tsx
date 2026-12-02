@@ -42,7 +42,7 @@ export default function ImageGalleryField({ folder, value, onChange }: Props) {
       <div className="gallery-grid">
         {value.map((image) => (
           <div key={image.path} className="gallery-card">
-            <img src={image.publicUrl} alt="" />
+            <img src={image.thumbnailUrl ?? image.publicUrl} loading="lazy" alt="" />
 
             <button
               type="button"

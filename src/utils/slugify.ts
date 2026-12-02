@@ -20,3 +20,7 @@ export function createNavItems(names: string[]): NavItem[] {
     slug: slugify(name),
   }));
 }
+
+export function slugFromPostTitle(title: string): string {
+  return slugify(title).replace(/^-|-$/g, "");
+}

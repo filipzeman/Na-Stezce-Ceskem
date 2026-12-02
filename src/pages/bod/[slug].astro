@@ -6,6 +6,7 @@ import { getDetailServices } from "../../utils/itinerary";
 import type { Point } from "../../types/point";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import DetailGallery from "../../components/detail/DetailGallery.astro";
+import { pointPhotoThumbnailPath } from "../../utils/pointPhoto";
 
 const supabase = getSupabase();
 
@@ -74,15 +75,18 @@ const detailsByPointId = new Map((detailsData ?? []).map((details) => [details.p
 // Combine points with their details
 const locationPoints = getDetailServices(routePoints, (id) => detailsByPointId.get(id));
 
-// Collect public image URLs
-const imageUrls = locationPoints.flatMap((point) =>
-  (detailsByPointId.get(point.id)?.images ?? [])
-    .map((image: string | null) => toPublicImageUrl(image))
-    .filter((url: string | null): url is string => Boolean(url))
-);
+const galleryImages = locationPoints.flatMap((point) =>
+  (detailsByPointId.get(point.id)?.images ?? []).flatMap((image: unknown) => {
+    const fullUrl = toPublicImageUrl(image);
+    if (!fullUrl) return [];
 
-console.log("Loaded point details:", detailsData?.length ?? 0);
-console.log("Image URLs:", imageUrls.length);
+    const path = typeof image === "string" ? image : (image as { path?: unknown })?.path;
+    const thumbnailPath = typeof path === "string" ? pointPhotoThumbnailPath(path) : undefined;
+    const thumbnailUrl = thumbnailPath ? toPublicImageUrl(thumbnailPath) : null;
+
+    return [{ fullUrl, thumbnailUrl: thumbnailUrl ?? fullUrl }];
+  })
+);
 
 // 5. get location info
 const location = locationPoints[0] ?? null;
@@ -91,6 +95,6 @@ const location = locationPoints[0] ?? null;
 
 <BaseLayout title={`${location?.location_name || location?.point_name} | Orlické hory`}>
   <PointDetailView points={locationPoints}>
-    <DetailGallery slot="gallery" images={imageUrls} />
+    <DetailGallery slot="gallery" images={galleryImages} />
   </PointDetailView>
 </BaseLayout>

@@ -57,6 +57,11 @@ const steps = [
               <Icon name={icon} size={34} noBackground notInteractive />
               <h3>{title}</h3>
               <p>{text}</p>
+              {index < steps.length - 1 && (
+                <span class="step-arrow" aria-hidden="true">
+                  <Icon name="ArrowRight" size={28} noBackground notInteractive />
+                </span>
+              )}
             </li>
           ))}
         </ol>
@@ -169,6 +174,22 @@ const steps = [
   .step { display: grid; justify-items: center; align-content: start; gap: var(--space-sm); }
   .step h3 { margin: 0; font-size: 1rem; }
   .step p { max-width: 25ch; }
+
+  .step-arrow { display: none; }
+
+  @media (width > 760px) {
+    .step { position: relative; }
+
+    .step-arrow {
+      position: absolute;
+      top: 50%;
+      left: calc(100% + var(--space-md) / 2);
+      display: grid;
+      place-items: center;
+      transform: translate(-50%, -50%);
+      color: var(--color-primary);
+    }
+  }
 
   .number {
     display: grid;

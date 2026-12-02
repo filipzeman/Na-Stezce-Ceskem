@@ -4,6 +4,7 @@ import Modal from "../../ui/Modal";
 import Input from "../../ui/Input";
 import Button from "../../ui/Button";
 import RichTextField from "../../ui/RichTextField";
+import { slugFromPostTitle } from "../../../utils/slugify";
 
 import type { Post } from "../../../types/post";
 
@@ -30,6 +31,7 @@ export default function PostEditorModal({
 
   const [slug, setSlug] =
     useState("");
+  const [slugError, setSlugError] = useState("");
 
   const [excerpt, setExcerpt] =
     useState("");
@@ -44,9 +46,10 @@ export default function PostEditorModal({
     useState(false);
 
   useEffect(() => {
+    setSlugError("");
     if (post) {
       setTitle(post.title);
-      setSlug(post.slug);
+      setSlug(post.slug ?? "");
       setExcerpt(post.excerpt || "");
       setContent(post.content || "");
       setCoverImage(
@@ -66,9 +69,15 @@ export default function PostEditorModal({
   }, [post, open]);
 
   async function handleSubmit() {
+    const savedSlug = slug.trim() || slugFromPostTitle(title);
+    if (!savedSlug) {
+      setSlugError("Zadejte název článku nebo jeho slug.");
+      return;
+    }
+
     await onSave({
       title,
-      slug,
+      slug: savedSlug,
       excerpt,
       content,
       cover_image: coverImage,
@@ -98,10 +107,13 @@ export default function PostEditorModal({
         <Input
           label="Slug"
           value={slug}
-          onChange={(e) =>
-            setSlug(e.target.value)
-          }
+          placeholder={slugFromPostTitle(title)}
+          onChange={(e) => {
+            setSlug(e.target.value);
+            setSlugError("");
+          }}
         />
+        {slugError && <p className="input-error" role="alert">{slugError}</p>}
 
         <Input
           label="Cover image"

@@ -54,7 +54,7 @@ export default function ImageGalleryModal({ open, folder, onClose, onSelect }: P
                 onClose();
               }}
             >
-              <img src={image.publicUrl} alt="" />
+              <img src={image.thumbnailUrl ?? image.publicUrl} loading="lazy" alt="" />
             </button>
           ))}
         </div>
