@@ -1,10 +1,14 @@
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 
+let openModalCount = 0;
+let previousBodyOverflow = "";
+
 interface ModalProps {
   open: boolean;
   title?: string;
   children: ReactNode;
+  footer?: ReactNode;
   onClose: () => void;
 }
 
@@ -12,14 +16,17 @@ export default function Modal({
   open,
   title,
   children,
+  footer,
   onClose,
 }: ModalProps) {
   useEffect(() => {
     if (!open) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    if (openModalCount++ === 0) {
+      previousBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
     return () => {
-      document.body.style.overflow = previousOverflow;
+      if (--openModalCount === 0) document.body.style.overflow = previousBodyOverflow;
     };
   }, [open]);
 
@@ -28,7 +35,10 @@ export default function Modal({
   return (
     <div
       className="modal-backdrop"
-      onClick={onClose}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClose();
+      }}
     >
       <div
         className="modal"
@@ -53,6 +63,7 @@ export default function Modal({
         <div className="modal-content">
           {children}
         </div>
+        {footer && <div className="modal-footer">{footer}</div>}
       </div>
     </div>
   );

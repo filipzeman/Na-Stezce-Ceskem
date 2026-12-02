@@ -2,6 +2,7 @@
 import { getSupabase } from "../../lib/supabase";
 import { resolvePointRoute } from "../../utils/getPointsSlug";
 import PointDetailView from "../../components/PointDetailView";
+import { renderMarkdown } from "../../lib/renderMarkdown";
 import { getDetailServices } from "../../utils/itinerary";
 import type { Point } from "../../types/point";
 import BaseLayout from "../../layouts/BaseLayout.astro";
@@ -74,6 +75,11 @@ const detailsByPointId = new Map((detailsData ?? []).map((details) => [details.p
 
 // Combine points with their details
 const locationPoints = getDetailServices(routePoints, (id) => detailsByPointId.get(id));
+const noteHtmlByPointId = Object.fromEntries(
+  locationPoints.filter(({ note }) => note?.trim()).map(({ id, note }) =>
+    [id, renderMarkdown(note, { breaks: true })]
+  ),
+);
 
 const galleryImages = locationPoints.flatMap((point) =>
   (detailsByPointId.get(point.id)?.images ?? []).flatMap((image: unknown) => {
@@ -94,7 +100,7 @@ const location = locationPoints[0] ?? null;
 ---
 
 <BaseLayout title={`${location?.location_name || location?.point_name} | Orlické hory`}>
-  <PointDetailView points={locationPoints}>
+  <PointDetailView points={locationPoints} noteHtmlByPointId={noteHtmlByPointId}>
     <DetailGallery slot="gallery" images={galleryImages} />
   </PointDetailView>
 </BaseLayout>

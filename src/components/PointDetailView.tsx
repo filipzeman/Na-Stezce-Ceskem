@@ -61,12 +61,7 @@ function DetailSection({ title, children }: { title: string; children: ReactNode
   );
 }
 
-function ServiceCard({ service }: { service: ItineraryPoint }) {
-  const notes =
-    service.note
-      ?.split("-")
-      .map((n: string) => n.replace(/^- /, "").trim())
-      .filter(Boolean) ?? [];
+function ServiceCard({ service, noteHtml }: { service: ItineraryPoint; noteHtml?: string }) {
   return (
     <div className="card">
       <div className="title">{service.point_name}</div>
@@ -93,13 +88,11 @@ function ServiceCard({ service }: { service: ItineraryPoint }) {
           </div>
         )}
       </div>
-      {notes.length > 0 && (
-        <ul className="notes">
-          {notes.map((note, index) => (
-            <li key={index}>{note}</li>
-          ))}
-        </ul>
-      )}
+      {noteHtml ? (
+        <div className="notes" dangerouslySetInnerHTML={{ __html: noteHtml }} />
+      ) : noteHtml === undefined && service.note?.trim() ? (
+        <p className="notes notes-plain">{service.note}</p>
+      ) : null}
     </div>
   );
 }
@@ -107,9 +100,11 @@ function ServiceCard({ service }: { service: ItineraryPoint }) {
 export default function PointDetailView({
   points,
   gallery,
+  noteHtmlByPointId,
 }: {
   points: ItineraryPoint[];
   gallery?: ReactNode;
+  noteHtmlByPointId?: Record<string, string>;
 }) {
   const location = points[0];
   return (
@@ -121,7 +116,7 @@ export default function PointDetailView({
           {getDetailSections(points).map(({ title, points: services }) => (
             <DetailSection key={title} title={title}>
               {services.map((service) => (
-                <ServiceCard key={service.id} service={service} />
+                <ServiceCard key={service.id} service={service} noteHtml={noteHtmlByPointId?.[service.id]} />
               ))}
             </DetailSection>
           ))}

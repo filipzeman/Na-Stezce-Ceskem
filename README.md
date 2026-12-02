@@ -1,233 +1,97 @@
-# Na Stezce Ceskem - Repository Guide
+# Na Stezce Českem · Orlické hory
 
-This repository currently contains one application in the `website` folder:
+A hiking guide for the Orlické hory stage of Stezka Českem. The public site provides an itinerary, point details, a route map with a GPX download, a blog, and FAQs. Hikers can download the itinerary and text details for use without a connection.
 
-- Astro 5 web app
-- Server-rendered pages (Vercel adapter)
-- Supabase-backed content and admin
-- PWA/offline support via service worker and manifest
+## Stack and data
 
-Project focus: a practical hiking companion for the Orlicke hory stage of Na Stezce Ceskem.
+The application lives at the repository root. It uses Astro 5 with server rendering on Vercel, React 19 for the administration and downloaded offline guide, and Supabase for application data, photo storage, and authentication.
 
-## 1. Repository layout
+**Supabase is the single source of truth for application data.** There is no Google Sheets integration or sync step. The GPX file and site artwork are static assets in [public](public/).
 
-```text
-na-stezce-ceskem/
-  website/
-    src/
-      pages/            # public pages, admin pages, API endpoints
-      components/       # Astro UI components
-      admin/            # React-based admin app + services + layout
-      lib/              # shared data clients/helpers (Supabase, posts, settings)
-      scripts/          # data sync/migration/injection scripts
-      types/            # TypeScript domain models
-      utils/            # mapping, grouping, slug helpers
-      styles/           # global styles and design tokens
-      docs/             # internal project docs/notes
-    public/
-      sw.js             # service worker (offline cache)
-      manifest.webmanifest
-    astro.config.mjs    # Astro + Vercel configuration
-    package.json
+| Supabase resource | Purpose |
+| --- | --- |
+| `points` | Route points, kilometre markers, coordinates, categories, and point types |
+| `point_details` | Extended point data, location grouping, and photo references linked by `point_id` |
+| `faq`, `posts` | FAQ entries and blog articles, including publication status |
+| `settings` | Site-wide settings |
+| `feedback` | Submissions from the public feedback form |
+| Storage bucket `images` | Point photos and their thumbnails |
+
+## Local setup
+
+Use Node.js 24 and run commands from the repository root.
+
+```bash
+npm ci
 ```
 
-## 2. Tech stack
+Create a local `.env` in the repository root:
 
-- Astro 5 (`output: server`)
-- React 19 (used mainly for admin UI)
-- Supabase (database, storage, auth)
-- Vercel adapter for Astro deployment
-- ESLint + Prettier
-- Google Sheets API (for source data sync)
-
-## 3. How the app works
-
-### Public site
-
-- Pages under `src/pages` fetch data from Supabase directly (mostly server-side during Astro rendering).
-- Main itinerary page (`/itinerar`) loads `points` and `point_details`, maps category/type values, and supports category filtering.
-- Detail pages (`/bod/[slug]`) load grouped or standalone points, then load images from `point_details`.
-- Blog pages load published posts from `posts` table via `src/lib/posts.ts`.
-- FAQ page loads and filters published items from `faq` table.
-
-### Admin
-
-- Entry: `src/pages/admin.astro` -> `src/admin/AdminApp.tsx`
-- Sections for FAQ, posts, settings, images, and point details
-- Uses services in `src/admin/services/*` with Supabase client
-
-### Offline / PWA
-
-- `public/manifest.webmanifest` makes the app installable.
-- `public/sw.js` pre-caches core pages/routes and uses network-first with cache fallback.
-- Base layout registers service worker and shows online/offline status toasts.
-
-## 4. Data flow
-
-```mermaid
-flowchart TD
-  A[Google Sheet] -->|npm run sync| B[Supabase points table]
-  B --> C[Astro server-side pages]
-  C --> D[Rendered HTML to browser]
-  B --> E[Admin React sections]
-  E -->|CRUD| B
-
-  F[Supabase Storage: images bucket] <--> E
-  B --> G[public/sw.js cache list]
-  G --> H[Offline cached routes]
-```
-
-### Typical runtime flow
-
-1. User requests a page.
-2. Astro page fetches data from Supabase.
-3. Astro renders HTML on server (Vercel runtime).
-4. Browser loads page, service worker is registered.
-5. Service worker serves cache fallback if offline.
-
-### Content update flow
-
-1. Admin updates FAQ/posts/settings/point details in admin UI.
-2. Data is written to Supabase tables.
-3. Public pages read fresh content on next render.
-
-### Source sync flow
-
-1. `npm run sync` reads Google Sheets rows.
-2. Script maps row columns to point fields.
-3. Script upserts rows into Supabase `points`.
-4. Optional migration/injection scripts update detail/cache artifacts.
-
-## 5. Main tables and types
-
-Core interfaces are in `website/src/types`.
-
-### Point (`src/types/point.ts`)
-
-Represents an itinerary item/service point.
-
-Important fields:
-
-- `id`, `point_name`, `km`
-- `category`, `type`
-- GPS: `latitude`, `longitude`
-- contact/service metadata: `phone`, `website`, `opening_info`, `note`
-- grouping: `location_id`, `location_name`
-- linked detail object: `details?: PointDetails`
-
-### PointDetails (`src/types/pointDetails.ts`)
-
-Per-point extended metadata:
-
-- `point_id`
-- contact/notes fields
-- `images`
-- `hikers_welcome`, `active`
-
-### FAQ (`src/types/faq.ts`)
-
-- `question`, `answer`, `category`
-- `is_published`
-- timestamps
-
-### Post (`src/types/post.ts`)
-
-- `title`, `slug`, `excerpt`, `content`, `cover_image`
-- `is_published`
-- timestamps
-
-## 6. Environment variables
-
-Create `website/.env` (or set in your deployment environment):
-
-```env
-# Public Supabase client access (used by Astro and browser-side code)
+```dotenv
 PUBLIC_SUPABASE_URL=
 PUBLIC_SUPABASE_ANON_KEY=
-
-# Required for Google Sheet sync script
-SUPABASE_SERVICE_KEY=
-GOOGLE_SERVICE_KEY=path/to/google-service-account.json
-GOOGLE_SHEET_ID=
 ```
 
-Notes:
-
-- `PUBLIC_*` values are exposed to client-side code by design.
-- `SUPABASE_SERVICE_KEY` must stay server-side/private.
-- `GOOGLE_SERVICE_KEY` should point to a valid service account JSON file.
-
-## 7. Local development setup (after clone)
-
-From repository root:
-
-```bash
-git clone <your-repo-url>
-cd na-stezce-ceskem/website
-npm install
-```
-
-Then create/update env file:
-
-```bash
-cp .env .env.local 2>/dev/null || true
-# or create .env manually if you prefer
-```
-
-Run dev server:
+The public Supabase key is used by both Astro and the browser. Supabase Auth and Row Level Security control access to admin operations and data. For the photo backfill's apply mode, configure `SUPABASE_SERVICE_ROLE_KEY` locally. Keep it private and out of the browser and Git.
 
 ```bash
 npm run dev
 ```
 
-Build and preview:
+Astro prints the local URL, usually `http://localhost:4321`. For a production build and local preview:
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## 8. Commands reference
+The preview serves the Vercel build at `http://127.0.0.1:4173` by default. Restart preview after rebuilding. Use the same hostname and port throughout offline testing because service workers and browser storage are scoped to the origin.
 
-Run all commands inside `website`.
+## Application behavior
 
-- `npm run dev` - start local Astro development server
-- `npm run build` - production build
-- `npm run preview` - preview built app
-- `npm run lint` - run ESLint
-- `npm run format` - format project with Prettier
-- `npm run sync` - sync points from Google Sheets -> Supabase
-- `npm run migrate` - migrate point fields into `point_details`
-- `npm run inject` - inject detail page routes into service worker cache list
+- **Itinerary** (`/itinerar`). Astro renders the first view on the server. The default view includes pre-rendered category lists for instant switching. A direct category link renders its selected list first and loads the other lists in the background. Filter URLs are shareable and work with browser history.
+- **Point details** (`/bod/[slug]`). Details support standalone points and groups of points at the same location. The gallery loads JPEG thumbnails first and loads the larger JPEG when a visitor selects a photo. New uploads create both files in Storage. Each photo uses one database reference and the app derives its thumbnail path from that reference.
+- **Map** (`/mapa-etapy`). The page embeds the Mapy.com route and offers the static [Orlické hory GPX](public/routes/orlicke-hory.gpx) download.
+- **Administration** (`/admin`). The React app manages point details and photos, FAQs, blog posts, and site settings. The FAQ and blog editors provide visual rich-text editing and save Markdown. The public pages sanitize rendered answers and articles. A blank blog slug is generated from the title on save.
+- **Public theme**. [BaseLayout](src/layouts/BaseLayout.astro) shares the header and footer and applies [public theme tokens](src/styles/public-theme.css). The admin has its own styling.
 
-## 9. Important folders and responsibilities
+## Downloaded offline guide
 
-- `src/pages`:
-  - Public content pages (`index`, `itinerar`, `bod/[slug]`, FAQ, blog, project pages)
-  - Admin entry pages (`admin.astro`, `admin/login.astro`, `admin/upload.astro`)
-  - API endpoints (`api/login.ts`, `api/points.json.ts`)
-- `src/admin`: React admin UI, sections and services
-- `src/lib`: common Supabase clients and content query utilities
-- `src/scripts`: maintenance/data scripts for sync and migration
-- `public`: service worker, PWA manifest, static assets
+Installing the PWA and downloading the guide are separate actions. Visitors can download the guide from the header in a regular browser tab or in the installed app.
 
-## 10. Deployment notes
+The [offline guide endpoint](src/pages/api/offline-guide.json.ts) returns a versioned snapshot of itinerary and point data. The browser stores it in IndexedDB and caches the files needed to render it. The build generates the service worker’s offline asset list. When navigation cannot reach the server, the worker can serve the offline shell while preserving the original URL. The shell uses the shared itinerary and point-detail views with downloaded data.
 
-- Astro is configured with Vercel adapter in `astro.config.mjs`.
-- Output mode is server (`output: "server"`).
-- `vercel.json` sets caching headers for assets and routes.
-- Ensure all required env vars are configured in Vercel project settings.
+The downloaded guide supports category filters and text details. The interactive map and photo galleries require a connection. When an updated guide is available, the visitor can choose when to download it.
 
-## 11. Operational checklist for new contributors
+To test locally, use the production preview. Download the guide, wait for **Staženo**, disable network access, and open the itinerary and a direct point URL. See the [offline guide](src/docs/offline-pwa.md) and [implementation checklist](src/docs/offline-pwa-implementation-checklist.md) for additional test scenarios.
 
-1. Install dependencies in `website`.
-2. Configure environment variables.
-3. Verify Supabase connectivity (open home page + itinerary).
-4. Run lint/build before opening PR.
-5. If offline cache routes changed, run `npm run inject` and verify `public/sw.js`.
+## Commands and deployment
 
-## 12. Known implementation notes
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start Astro development |
+| `npm run build` | Create the Vercel build, including offline shell assets |
+| `npm run preview` | Serve the built app locally |
+| `npm run lint` | Run ESLint |
+| `npm run format` | Format project files with Prettier |
+| `npm run backfill:point-photos` | Count existing photo references eligible for a size backfill without writing to Supabase |
+| `npm run backfill:point-photos -- --apply` | Create both image sizes and update eligible references while retaining the original files |
 
-- There is both a modern React admin surface (`/admin`) and a separate legacy upload page (`/admin/upload`).
-- Some pages fetch directly from Supabase in page frontmatter, so missing env vars fail fast.
-- Service worker strategy is network-first with cache fallback, not fully offline-first.
+[`migrate-point-details.ts`](src/scripts/migrate-point-details.ts) is a legacy data migration. Routine development and deployment use the existing Supabase tables.
+
+Vercel builds from the repository root. Set the two public Supabase variables in the corresponding Vercel environments. [astro.config.mjs](astro.config.mjs) configures the server adapter and offline build integration. [vercel.json](vercel.json) defines production caching headers, which can affect when content edits become visible.
+
+Apply the [point creation migration](supabase/migrations/20261202000000_create_admin_point.sql) to the target Supabase database before deploying the **Přidat bod** feature. The function runs with the signed-in role's permissions and requires the admin policies to allow inserts into both `points` and `point_details`.
+
+## Where to look
+
+| Path | Contents |
+| --- | --- |
+| [src/pages](src/pages/) | Public routes, admin entry, and API routes |
+| [src/components](src/components/) | Public UI and shared online/offline guide views |
+| [src/admin](src/admin/) | React administration, forms, and Supabase services |
+| [src/lib](src/lib/) | Supabase clients, content helpers, and offline guide logic |
+| [src/scripts](src/scripts/) | Build, preview, and data maintenance scripts |
+| [src/types](src/types/) and [src/utils](src/utils/) | Domain types, grouping, slug, and image helpers |
+| [src/styles](src/styles/) | Shared CSS and public design tokens |
+| [src/docs](src/docs/) | Roadmap, rebranding notes, and offline implementation docs |

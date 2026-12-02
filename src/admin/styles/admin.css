@@ -11,7 +11,7 @@
 @media (min-width: 901px) {
   .admin-layout {
     width: calc(100% - 2rem);
-    max-width: 1440px;
+    max-width: var(--admin-container-width, 1440px);
     margin-inline: auto;
   }
 }
@@ -291,6 +291,10 @@
 
 /* Modal */
 
+:root {
+  --admin-container-width: 1440px;
+}
+
 .modal-backdrop {
   position: fixed;
 
@@ -308,7 +312,10 @@
 }
 
 .modal {
-  width: min(720px, 100%);
+  width: min(var(--admin-container-width, 1440px), 100%);
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
 
   margin: auto;
 
@@ -322,13 +329,23 @@
 }
 
 .modal-header {
+  flex-shrink: 0;
   padding: 18px 20px;
 
   border-bottom: 1px solid var(--color-border);
 }
 
 .modal-content {
+  flex: 1 1 auto;
   padding: 20px;
+  overflow: auto;
+  min-height: 0;
+}
+
+.modal-footer {
+  flex-shrink: 0;
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-border);
 }
 
 /* BETTER SCROLLBAR */
@@ -353,9 +370,17 @@
   .modal {
     width: 100%;
 
-    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
 
-    border-radius: 18px;
+  .modal-backdrop:has(> .modal > .modal-footer) {
+    padding: 0;
+  }
+
+  .modal:has(> .modal-footer) {
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
   }
 
   .modal-header {
@@ -525,6 +550,45 @@
 .post-item-main h3 {
   font-size: 1rem;
   margin: 0;
+}
+
+.point-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.point-list-toolbar .input-group {
+  flex: 1 1 220px;
+}
+
+.point-list-row {
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+}
+
+.point-list-row .post-item-main {
+  min-width: 0;
+  flex: 1;
+  flex-direction: row;
+  align-items: baseline;
+}
+
+.point-list-row h3,
+.point-list-row p {
+  white-space: nowrap;
+}
+
+.point-list-row h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.point-list-row > button {
+  flex-shrink: 0;
 }
 
 .post-item-main p {

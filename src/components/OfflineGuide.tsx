@@ -82,7 +82,7 @@ export default function OfflineGuide() {
           <a href="/itinerar">Zpět na itinerář</a>
         </section>
       );
-    return <PointDetailView points={points} />;
+    return <PointDetailView points={points} noteHtmlByPointId={guide.noteHtmlByPointId} />;
   }
   return <DownloadedItinerary guide={guide} />;
 }

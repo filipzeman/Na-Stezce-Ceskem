@@ -7,6 +7,7 @@ export interface OfflineGuidePayload {
   generatedAt: string;
   points: ItineraryPoint[];
   detailsByPointId: Record<string, PointDetails>;
+  noteHtmlByPointId?: Record<string, string>;
   locationsBySlug: Record<string, { pointIds: string[] }>;
 }
 
@@ -135,6 +136,11 @@ function validateGuide(value: unknown): asserts value is OfflineGuidePayload {
     ids.add(point.id);
   }
   const locations = Object.entries(value.locationsBySlug);
+  if (value.noteHtmlByPointId !== undefined &&
+      (!isRecord(value.noteHtmlByPointId) ||
+       Object.entries(value.noteHtmlByPointId).some(([id, html]) => !ids.has(id) || typeof html !== "string"))) {
+    throw new Error("Invalid point notes in offline guide.");
+  }
   if (locations.length !== expected.size || locations.some(([slug, entry]) => {
     const members = expected.get(slug);
     return !members || !isRecord(entry) || !Array.isArray(entry.pointIds) ||

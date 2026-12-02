@@ -1,6 +1,7 @@
 ﻿import { createHash } from "node:crypto";
 import { getSupabase } from "../../lib/supabase";
 import { getPointSlug } from "../../utils/getPointsSlug";
+import { renderMarkdown } from "../../lib/renderMarkdown";
 import type { OfflineGuidePayload } from "../../lib/offlineGuide";
 import type { ItineraryPoint } from "../../types/point";
 import type { PointDetails } from "../../types/pointDetails";
@@ -47,7 +48,12 @@ async function exportGuide() {
     locations.set(slug, entry);
   }
 
-  return { points, detailsByPointId, locationsBySlug: Object.fromEntries(locations) };
+  const noteHtmlByPointId = Object.fromEntries(
+    Object.values(detailsByPointId).filter(({ note }) => note?.trim()).map(({ point_id, note }) =>
+      [point_id, renderMarkdown(note, { breaks: true })]
+    ),
+  );
+  return { points, detailsByPointId, noteHtmlByPointId, locationsBySlug: Object.fromEntries(locations) };
 }
 
 async function respond(head: boolean) {

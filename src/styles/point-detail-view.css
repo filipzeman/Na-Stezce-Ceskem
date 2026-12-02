@@ -64,12 +64,13 @@
 
   .notes {
     margin-top: 6px;
-    padding-left: 16px;
-  }
-
-  .notes li {
     font-size: 0.85rem;
     color: var(--color-text-muted);
-    margin-bottom: 3px;
   }
+
+  .notes > :first-child { margin-top: 0; }
+  .notes > :last-child { margin-bottom: 0; }
+  .notes ul, .notes ol { padding-inline-start: 1.25rem; }
+  .notes img { max-width: 100%; height: auto; }
+  .notes-plain { white-space: pre-line; }
 }
