@@ -124,25 +124,18 @@ export default function GuidePointCard({
       data-lng={isGroup ? pointAsGroup.points[0]?.longitude : pointAsPoint.longitude}
     >
       <div className={`km ${isNavigation ? "no-accent" : ""}`}>
-        <span>{isGroup ? pointAsGroup.km : pointAsPoint.km}</span>
+        <span>{isGroup ? pointAsGroup.km : pointAsPoint.km} km</span>
       </div>
 
       <div className={!filter || filter === "vse" ? "content default" : "content"}>
         <a href={`/bod/${slug}`} className="name">
-          {displayName}
-        </a>
-
-        {isGroup ? (
-          <div className="icons-wrapper">
-            {groupIcons.map((icon) => (
-              <Icon key={icon} name={icon} notInteractive />
+          <span className="icons-wrapper" aria-hidden="true">
+            {(isGroup ? groupIcons : getPointTypeIcons(pointAsPoint).slice(0, 1)).map((icon) => (
+              <Icon key={icon} name={icon} size={19} noBackground notInteractive />
             ))}
-          </div>
-        ) : (
-          <span className="card-header">
-            <Icon name={getPointTypeIcons(pointAsPoint)[0]} size={18} notInteractive />
           </span>
-        )}
+          <span>{displayName}</span>
+        </a>
 
         {isFilteredView && <DetailedInfo point={pointAsPoint} />}
       </div>

@@ -146,9 +146,11 @@ export default function PointEditorModal({
     setError("");
     try {
       if (pointId) {
-        const updated = await updatePoint(pointId, point);
+        const updated = await updatePoint(pointId, values);
         await savePointDetails({
           ...details,
+          location_id: updated.location_id,
+          location_name: updated.location_name,
           images: details.images.map((image) => image.path),
         });
         onSaved(updated, false);

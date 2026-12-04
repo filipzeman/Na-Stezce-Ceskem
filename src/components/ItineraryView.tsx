@@ -18,20 +18,25 @@ export default function ItineraryView({
       <section className="container intro-compact">
         <div className="intro-text">
           <h1>Itinerář</h1>
-          <p>Přehled bodů podél trasy.</p>
+          <p>Body jsou seřazené podle kilometrů od začátku etapy. Vyber si kategorii a otevři detail bodu.</p>
         </div>
 
         <div className="geo-row">
-          <button type="button" id="location-btn" className="btn btn-primary">
-            {" "}
-            Moje poloha
+          <button type="button" id="location-btn" className="btn btn-secondary">
+            <Icon name="MapPin" size={18} noBackground notInteractive />
+            <span data-location-label>Moje poloha</span>
           </button>
-
-          <span id="locate-status" className="geo-status"></span>
+          <p className="geo-help">Najde nejbližší bod ve zvolené kategorii.</p>
+          <span id="locate-status" className="geo-status" role="status"></span>
+          <button type="button" className="guide-shortcut" data-itinerary-guide>Offline průvodce</button>
         </div>
+        <details className="itinerary-help">
+          <summary>Jak itinerář používat</summary>
+          <p>Vyber si kategorii a klepni na bod pro jeho detail. Kilometry se počítají od začátku etapy.</p>
+        </details>
       </section>
 
-      <section className="filter-bar">
+      <nav className="filter-bar" aria-label="Kategorie bodů">
         <div className="filter-bar-inner container">
           {filters.map((f) => (
             <a
@@ -42,11 +47,12 @@ export default function ItineraryView({
               aria-current={(filter ?? "vse") === f.key ? "true" : undefined}
               aria-label={f.label}
             >
-              <Icon name={f.icon} size={18} />
+              <Icon name={f.icon} size={18} noBackground notInteractive />
+              <span>{f.key === "turisticke_cile" ? "Cíle" : f.label}</span>
             </a>
           ))}
         </div>
-      </section>
+      </nav>
 
       <section className="container points">
         <div className="points-ssr">

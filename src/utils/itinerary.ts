@@ -19,15 +19,18 @@ export function getItineraryPoints<T extends ItineraryPoint>(points: T[], filter
 }
 
 export function getDetailSections<T extends ItineraryPoint>(points: T[]) {
-  return itineraryFilters.slice(1).map(({ key, label }) => ({
-    title: label,
-    points: points.filter((point) => point.category === key),
-  })).filter((section) => section.points.length);
+  return itineraryFilters
+    .slice(1)
+    .map(({ key, label }) => ({
+      title: label,
+      points: points.filter((point) => point.category === key),
+    }))
+    .filter((section) => section.points.length || section.title === "Navigace");
 }
 
 export function getDetailServices<T extends ItineraryPoint>(
   points: T[],
-  readDetails: (id: string) => PointDetails | undefined,
+  readDetails: (id: string) => PointDetails | undefined
 ) {
   return points.map((point) => {
     const details = readDetails(point.id);

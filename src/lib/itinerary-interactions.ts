@@ -1,9 +1,10 @@
 export function initializeItinerary(root: ParentNode) {
   const locationBtn = root.querySelector<HTMLButtonElement>("#location-btn");
+  const locationLabel = locationBtn?.querySelector("[data-location-label]") ?? locationBtn;
   const status = root.querySelector<HTMLElement>("#locate-status");
   const filterBar = root.querySelector(".filter-bar");
 
-  if (!locationBtn) {
+  if (!locationBtn || !locationLabel) {
     return;
   }
 
@@ -24,6 +25,14 @@ export function initializeItinerary(root: ParentNode) {
 
   window.addEventListener("scroll", handleSticky, { passive: true, signal: listeners.signal });
   handleSticky();
+  const activeFilter = filterBar?.querySelector(".filter-icon.active");
+  if (filterBar && activeFilter) {
+    const bar = filterBar.getBoundingClientRect();
+    const chip = activeFilter.getBoundingClientRect();
+    if (chip.left < bar.left || chip.right > bar.right) {
+      filterBar.scrollLeft += chip.left - bar.left - (bar.width - chip.width) / 2;
+    }
+  }
 
   function toRad(value: number): number {
     return (value * Math.PI) / 180;
@@ -90,7 +99,7 @@ export function initializeItinerary(root: ParentNode) {
       if (el) {
         currentElement = el;
         locationActive = true;
-        locationBtn.textContent = "Poloha aktivní";
+        locationLabel.textContent = "Poloha aktivní";
       }
     } catch (error) {
       console.warn("Invalid cached user location", error);
@@ -129,7 +138,7 @@ export function initializeItinerary(root: ParentNode) {
           }
 
           locationActive = true;
-          locationBtn.textContent = "📍 Poloha aktivní";
+          locationLabel.textContent = "Poloha aktivní";
           if (status) status.textContent = "";
         },
         (error) => {

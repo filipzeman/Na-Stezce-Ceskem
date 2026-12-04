@@ -53,6 +53,8 @@ function DetailHeader({
 }
 
 function DetailSection({ title, children }: { title: string; children: ReactNode }) {
+  if (title === "Navigace") return null;
+
   return (
     <section className="section guide-detail-section">
       <h2>{title}</h2>

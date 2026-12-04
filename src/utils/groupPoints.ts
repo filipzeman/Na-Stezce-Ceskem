@@ -6,9 +6,8 @@ export function groupPointsByLocation<T extends ItineraryPoint>(points: T[]): Ar
   const singles: T[] = [];
 
   for (const point of points) {
-    const details = point.details;
-    const locationId = details?.location_id?.trim();
-    const locationName = details?.location_name?.trim();
+    const locationId = point.location_id?.trim();
+    const locationName = point.location_name?.trim();
 
     if (locationId && locationName) {
       let group = groups.get(locationId);

@@ -258,9 +258,9 @@ import InstallOptions from "./InstallOptions.astro";
     if (tip) tip.hidden = !showTip || Boolean(guide) || Boolean(operation) || !online;
   }
 
-  function openDialog(event: Event) {
+  function openDialog(event: Event, shortcut?: HTMLElement) {
     if (dialog.open) return;
-    dialogTrigger = event.currentTarget instanceof HTMLElement ? event.currentTarget : toggle;
+    dialogTrigger = shortcut ?? (event.currentTarget instanceof HTMLElement ? event.currentTarget : toggle);
     dialog.showModal();
   }
 
@@ -327,6 +327,12 @@ import InstallOptions from "./InstallOptions.astro";
   }
 
   toggle.addEventListener("click", openDialog);
+  document.addEventListener("click", (event) => {
+    const shortcut = event.target instanceof Element
+      ? event.target.closest<HTMLElement>("[data-itinerary-guide]")
+      : null;
+    if (shortcut) openDialog(event, shortcut);
+  });
   tip?.querySelector("[data-guide-open]")?.addEventListener("click", openDialog);
   tip?.querySelector("[data-guide-dismiss]")?.addEventListener("click", () => {
     showTip = false;
