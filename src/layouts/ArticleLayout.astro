@@ -1,0 +1,56 @@
+﻿---
+import BaseLayout from "./BaseLayout.astro";
+import "../styles/guide-copy.css";
+
+interface Props {
+  title: string;
+  excerpt?: string | null;
+}
+
+const { title, excerpt } = Astro.props;
+---
+
+<BaseLayout title={title}>
+  <article class="container guide-copy article">
+    <a class="article-back" href="/blog"><span aria-hidden="true">←</span> Zpět na články</a>
+    <header class="guide-copy-heading">
+      <slot name="meta" />
+      <h1>{title}</h1>
+      {excerpt && <p>{excerpt}</p>}
+    </header>
+    <slot name="cover" />
+    <div class="article-content"><slot /></div>
+  </article>
+</BaseLayout>
+
+<style>
+  .article { max-width: 800px; }
+  .article-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    min-height: 44px;
+    margin-bottom: var(--space-sm);
+    font-weight: 600;
+  }
+  .article-content { overflow-wrap: anywhere; }
+  .article-content :global(h2) {
+    margin-top: var(--space-lg);
+    font-size: clamp(1.2rem, 3vw, 1.5rem);
+  }
+  .article-content :global(ul), .article-content :global(ol) {
+    padding-inline-start: var(--space-lg);
+  }
+  .article-content :global(img) {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+  }
+  .article-content :global(blockquote) {
+    margin-inline: 0;
+    padding-inline-start: var(--space-md);
+    border-inline-start: 3px solid var(--color-primary);
+    color: var(--color-text-muted);
+  }
+  .article-content :global(pre) { overflow-x: auto; }
+</style>

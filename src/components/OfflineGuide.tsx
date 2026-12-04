@@ -25,7 +25,12 @@ function DownloadedItinerary({ guide }: { guide: OfflineGuidePayload }) {
     });
   }, []);
   useEffect(() => {
-    if (root.current) return initializeItinerary(root.current);
+    if (!root.current) return;
+    const cleanup = initializeItinerary(root.current);
+    // The browser may have looked for the fragment before the downloaded list mounted.
+    const hash = window.location.hash;
+    if (/^#bod-[\w-]+$/.test(hash)) root.current.querySelector(hash)?.scrollIntoView();
+    return cleanup;
   }, [points, filter]);
 
   return (
@@ -82,7 +87,13 @@ export default function OfflineGuide() {
           <a href="/itinerar">Zpět na itinerář</a>
         </section>
       );
-    return <PointDetailView points={points} noteHtmlByPointId={guide.noteHtmlByPointId} />;
+    return (
+      <PointDetailView
+        points={points}
+        noteHtmlByPointId={guide.noteHtmlByPointId}
+        search={new URLSearchParams(window.location.search)}
+      />
+    );
   }
   return <DownloadedItinerary guide={guide} />;
 }

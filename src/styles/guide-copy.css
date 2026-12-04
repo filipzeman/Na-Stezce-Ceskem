@@ -1,0 +1,24 @@
+﻿.guide-copy {
+  padding-block: clamp(20px, 4vw, 48px);
+}
+
+.guide-copy-heading {
+  margin-bottom: var(--space-lg);
+}
+
+.guide-copy-heading h1 {
+  margin: 0 0 var(--space-sm);
+  color: var(--color-primary-dark);
+  font: 700 clamp(1.9rem, 5vw, 3.25rem)/1.1 var(--font-display);
+}
+
+.guide-copy-heading p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.guide-copy h2 {
+  color: var(--color-primary-dark);
+  font-family: var(--font-display);
+}

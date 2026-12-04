@@ -87,6 +87,8 @@ export default function GuidePointCard({
     : pointAsPoint.point_name;
 
   const slug = getPointSlug(isGroup ? pointAsGroup.points[0] : pointAsPoint);
+  const cardId = `bod-${isGroup ? pointAsGroup.points[0].id : pointAsPoint.id}`;
+  const detailQuery = new URLSearchParams({ filtr: filter || "vse", bod: cardId });
 
   /* NAVIGATION */
   const isNavigation = filter === "navigace" && !isGroup;
@@ -118,6 +120,7 @@ export default function GuidePointCard({
       : "#747474";
   return (
     <div
+      id={cardId}
       className={`item guide-point-card ${isNavigation ? "navigation" : ""} ${last ? "last" : ""}`}
       style={{ "--line-color": lineColor } as CSSProperties}
       data-lat={isGroup ? pointAsGroup.points[0]?.latitude : pointAsPoint.latitude}
@@ -128,7 +131,7 @@ export default function GuidePointCard({
       </div>
 
       <div className={!filter || filter === "vse" ? "content default" : "content"}>
-        <a href={`/bod/${slug}`} className="name">
+        <a href={`/bod/${slug}?${detailQuery}`} className="name">
           <span className="icons-wrapper" aria-hidden="true">
             {(isGroup ? groupIcons : getPointTypeIcons(pointAsPoint).slice(0, 1)).map((icon) => (
               <Icon key={icon} name={icon} size={19} noBackground notInteractive />

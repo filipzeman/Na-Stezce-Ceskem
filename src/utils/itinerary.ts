@@ -12,6 +12,19 @@ export const itineraryFilters = [
   { key: "ostatni", label: "Ostatní", icon: "Info" },
 ] as const;
 
+export function getItineraryReturn(search: URLSearchParams) {
+  const filter = itineraryFilters.find(({ key }) => key === search.get("filtr"));
+  const card = search.get("bod");
+  if (!filter || !card || !/^bod-[\w-]+$/.test(card)) {
+    return { href: "/itinerar", label: "Zpět na itinerář" };
+  }
+
+  return {
+    href: `/itinerar${filter.key === "vse" ? "" : `?filtr=${filter.key}`}#${card}`,
+    label: filter.key === "vse" ? "Zpět na itinerář" : `Zpět · ${filter.label}`,
+  };
+}
+
 export function getItineraryPoints<T extends ItineraryPoint>(points: T[], filter: string | null) {
   const sorted = [...points].sort((a, b) => a.km - b.km);
   if (filter && filter !== "vse") return sorted.filter((point) => point.category === filter);

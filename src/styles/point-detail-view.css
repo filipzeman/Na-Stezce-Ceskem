@@ -68,9 +68,33 @@
     color: var(--color-text-muted);
   }
 
-  .notes > :first-child { margin-top: 0; }
-  .notes > :last-child { margin-bottom: 0; }
-  .notes ul, .notes ol { padding-inline-start: 1.25rem; }
-  .notes img { max-width: 100%; height: auto; }
-  .notes-plain { white-space: pre-line; }
+  .notes > :first-child {
+    margin-top: 0;
+  }
+  .notes > :last-child {
+    margin-bottom: 0;
+  }
+  .notes ul,
+  .notes ol {
+    padding-inline-start: 1.25rem;
+  }
+  .notes img {
+    max-width: 100%;
+    height: auto;
+  }
+  .notes-plain {
+    white-space: pre-line;
+  }
+}
+.guide-detail .detail-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+
+  span {
+    text-decoration: none;
+  }
 }

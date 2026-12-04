@@ -1,211 +1,196 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import Icon from "../components/Icon.astro";
+import "../styles/guide-copy.css";
+
+const features = [
+  { icon: "List", title: "Itinerář", text: "Body jsou seřazené podle kilometrů. Vyfiltruj si vodu, občerstvení nebo ubytování a otevři detail vybraného místa.", href: "/itinerar", link: "Otevřít itinerář" },
+  { icon: "Map", title: "Mapa etapy", text: "Prohlédni si trasu na mapě nebo si stáhni GPX soubor do své navigace.", href: "/mapa-etapy", link: "Otevřít mapu" },
+  { icon: "Download", title: "Offline průvodce", text: "Stáhni si itinerář před odchodem. Filtry a textové detaily bodů pak otevřeš i bez signálu.", href: "/blog/offline-pruvodce", link: "Jak stáhnout průvodce" },
+];
 ---
 
 <BaseLayout title="O projektu">
-  <section class="hero">
-    <div class="hero-bg"></div>
-    <div class="hero-content container">
-      <h1>O projektu 'Na Stezce Českem'</h1>
-      <p class="subtitle">Naplánuj si přechod podle skutečných bodů na trase.</p>
-    </div>
-  </section>
+  <div class="container guide-copy">
+    <header class="guide-copy-heading">
+      <h1>O projektu</h1>
+      <p>Na Stezce Českem je digitální průvodce etapou Orlické hory. Pomůže ti naplánovat přechod a najít důležité informace o místech podél trasy.</p>
+    </header>
 
-  <section class="container section-finished">
-    <h2>🥾 Co už máš k dispozici</h2>
-    <p
-      style="margin-bottom: var(--space-lg); color: var(--color-text-muted); font-size: var(--font-size-lg);"
-    >
-      Zjistit, co tě čeká na trase, je teď snadnější než kdy dříve. Přesně víš, kde se nacházejí
-      zajímavé body, jaké jsou tam služby a jak si cestu naplánovat právě pro tebe.
-    </p>
-    <div class="progress-container">
-      <p>Pokrok k verzi 1.0</p>
-      <div class="progress-bar">
-        <div class="progress" style="width: 90%;"></div>
-      </div>
-    </div>
-    <div class="versions-grid versions-grid-finished">
-      <div class="version-card version-card--finished">
-        <h3>Verze 0.1 - Homepage a itinerář</h3>
-        <p>Základní stránka s přehledem bodů podél trasy.</p>
-      </div>
-      <div class="version-card version-card--finished">
-        <h3>Verze 0.15 - Detail bodu a kategorie</h3>
-        <p>Přidány detaily pro každý bod a kategorizace.</p>
-      </div>
-      <div class="version-card version-card--finished">
-        <h3>Verze 0.2 - Filtrování itineráře</h3>
-        <p>Možnost filtrovat body podle kategorií.</p>
-      </div>
-      <div class="version-card version-card--finished">
-        <h3>Verze 0.25 - UX a UI optimalizace</h3>
-        <p>Vylepšení uživatelského rozhraní a zkušenosti.</p>
-      </div>
-      <div class="version-card version-card--finished">
-        <h3>Verze 0.3 - Navigace s barvou trasy</h3>
-        <p>Zobrazení barev trasy v navigaci.</p>
-      </div>
-      <div class="version-card version-card--finished">
-        <h3>Verze 0.35 - Admin rozhraní pro upload</h3>
-        <p>Nástroj pro správce k nahrávání obrázků.</p>
-      </div>
-      <div class="version-card version-card--finished">
-        <h3>Verze 0.4 - Sdružení bodů a ikony typů</h3>
-        <p>Seskupení bodů a zobrazení ikon typů.</p>
-      </div>
-      <div class="version-card version-card--finished">
-        <h3>Verze 0.45 - 🤷 Stránka "Časté dotazy"</h3>
-        <p>Přidání FAQ pro lepší uživatelskou podporu.</p>
-      </div>
-      <div class="version-card version-card--finished">
-        <h3>Verze 0.5 - PWA, offline režim</h3>
-        <p>Progressive Web App s offline podporou.</p>
-      </div>
-      <div class="version-card version-card--finished">
-        <h3>Verze 0.6 - 🧭 Geolokace</h3>
-        <p>Umožní uživateli zobrazit nejbližší body na trase a navigovat k nim.</p>
-      </div>
-      <div class="version-card version-card--finished">
-        <h3>Verze 0.65 - 🗻 Přidání interaktivní mapy - základní verze</h3>
-        <p>Základní mapa s body pro lepší orientaci.</p>
-      </div>
-      <div class="version-card version-card--finished">
-        <h3>Verze 0.7 - 🦄 Přepracováni administrace - články, FAQ, nastavení</h3>
-        <p>Správci mohou editovat články, FAQ a nastavení aplikace.</p>
-      </div>
-      <div class="version-card version-card--finished">
-        <h3>
-          Verze 0.75 - 🦄 Přidání možnosti editování informací o jednotlivých bodech na trase,
-          nahrávání obrázků
-        </h3>
-        <p>Správci mohou editovat informace o jednotlivých bodech na trase a nahrávat obrázky.</p>
-      </div>
-    </div>
-  </section>
+    <section class="feature-list" aria-label="Co najdeš v průvodci">
+      {features.map(({ icon, title, text, href, link }) => (
+        <article class="feature-card">
+          <div class="feature-title">
+            <Icon name={icon} size={22} noBackground notInteractive />
+            <h2>{title}</h2>
+          </div>
+          <p>{text}</p>
+          <a href={href}>{link}<span aria-hidden="true"> →</span></a>
+        </article>
+      ))}
+    </section>
 
-  <section class="container section-planned-before-1">
-    <h2>Funkce na kterých aktuálně pracujeme 👨‍💻</h2>
-    <div class="versions-grid">
-      <div class="version-card version-card--planned-before-1">
-        <h3>Verze 0.8 - Zajímavá místa - místa mimo trasu</h3>
-        <p>
-          Přidání míst do itineráře a na detail page, která nejsou přímo na trase, ale stojí za
-          návštěvu (ubytování, restaurace, ..).
-        </p>
-      </div>
-      <div class="version-card version-card--planned-before-1">
-        <h3>Verze 0.85 - Export vyfiltrovaných bodů do PDF</h3>
-        <p>Možnost exportovat filtrované body pro tisk nebo sdílení.</p>
-      </div>
-      <div class="version-card version-card--planned-before-1">
-        <h3>Verze 0.9 - Rozšíření mapy - pokročilá verze</h3>
-        <p>
-          Možnost přepínání mezi různými vrstvami mapy (občerstvení, ubytování, ..) a zobrazení
-          tras.
-        </p>
-      </div>
-      <div class="version-card version-card--planned-before-1">
-        <h3>Verze 0.95 - Přístupnost aplikace</h3>
-        <p>Vylepšení přístupnosti včetně pohybu klávesnicí a screen readerů.</p>
-      </div>
-      <div class="version-card version-card--planned-before-1">
-        <h3>Verze 1.00 - Dokončení a testování</h3>
-        <p>Dokončení všech plánovaných funkcí a jejich testování.</p>
-      </div>
-    </div>
-  </section>
+    <section class="feedback" aria-labelledby="feedback-title">
+      <h2 id="feedback-title">Pomoz nám průvodce zlepšit</h2>
+      <p>Našel jsi chybu v údajích o místě nebo ti něco na trase chybí?</p>
+      <a href="/co-vylepsit?from=%2Fo-projektu" class="btn btn-secondary">Poslat zpětnou vazbu</a>
+    </section>
 
-  <section class="container section-planned-after-1">
-    <h2>Další plánované funkce po vydání 1.0</h2>
-    <div class="versions-grid">
-      <div class="version-card version-card--planned-after-1">
-        <h3>1.1 Personalizace preferencí</h3>
-        <p>Uložení nastavení jako směr cesty nebo režim aplikace.</p>
-      </div>
+    <details class="project-history">
+      <summary>Vývoj projektu a plány</summary>
+      <section class="section-finished">
+        <h2>Dosavadní změny</h2>
+        <div class="versions-grid versions-grid-finished">
+          <div class="version-card version-card--finished">
+            <h3>Verze 0.1 - Homepage a itinerář</h3>
+            <p>Základní stránka s přehledem bodů podél trasy.</p>
+          </div>
+          <div class="version-card version-card--finished">
+            <h3>Verze 0.15 - Detail bodu a kategorie</h3>
+            <p>Přidány detaily pro každý bod a kategorizace.</p>
+          </div>
+          <div class="version-card version-card--finished">
+            <h3>Verze 0.2 - Filtrování itineráře</h3>
+            <p>Možnost filtrovat body podle kategorií.</p>
+          </div>
+          <div class="version-card version-card--finished">
+            <h3>Verze 0.25 - UX a UI optimalizace</h3>
+            <p>Vylepšení uživatelského rozhraní a zkušenosti.</p>
+          </div>
+          <div class="version-card version-card--finished">
+            <h3>Verze 0.3 - Navigace s barvou trasy</h3>
+            <p>Zobrazení barev trasy v navigaci.</p>
+          </div>
+          <div class="version-card version-card--finished">
+            <h3>Verze 0.35 - Admin rozhraní pro upload</h3>
+            <p>Nástroj pro správce k nahrávání obrázků.</p>
+          </div>
+          <div class="version-card version-card--finished">
+            <h3>Verze 0.4 - Sdružení bodů a ikony typů</h3>
+            <p>Seskupení bodů a zobrazení ikon typů.</p>
+          </div>
+          <div class="version-card version-card--finished">
+            <h3>Verze 0.45 - 🤷 Stránka "Časté dotazy"</h3>
+            <p>Přidání FAQ pro lepší uživatelskou podporu.</p>
+          </div>
+          <div class="version-card version-card--finished">
+            <h3>Verze 0.5 - PWA, offline režim</h3>
+            <p>Progressive Web App s offline podporou.</p>
+          </div>
+          <div class="version-card version-card--finished">
+            <h3>Verze 0.6 - 🧭 Geolokace</h3>
+            <p>Umožní uživateli zobrazit nejbližší body na trase a navigovat k nim.</p>
+          </div>
+          <div class="version-card version-card--finished">
+            <h3>Verze 0.65 - 🗻 Přidání interaktivní mapy - základní verze</h3>
+            <p>Základní mapa s body pro lepší orientaci.</p>
+          </div>
+          <div class="version-card version-card--finished">
+            <h3>Verze 0.7 - 🦄 Přepracováni administrace - články, FAQ, nastavení</h3>
+            <p>Správci mohou editovat články, FAQ a nastavení aplikace.</p>
+          </div>
+          <div class="version-card version-card--finished">
+            <h3>
+              Verze 0.75 - 🦄 Přidání možnosti editování informací o jednotlivých bodech na trase,
+              nahrávání obrázků
+            </h3>
+            <p>Správci mohou editovat informace o jednotlivých bodech na trase a nahrávat obrázky.</p>
+          </div>
+        </div>
+      </section>
 
-      <div class="version-card version-card--planned-after-1">
-        <h3>1.2 Integrace s externími API</h3>
-        <p>
-          Integrace s externími API pro aktuální informace o počasí, dopravě a dalších službách.
-        </p>
-      </div>
+      <section class="section-planned-before-1">
+        <h2>Plány do verze 1.0</h2>
+        <div class="versions-grid">
+          <div class="version-card version-card--planned-before-1">
+            <h3>Verze 0.8 - Zajímavá místa - místa mimo trasu</h3>
+            <p>
+              Přidání míst do itineráře a na detail page, která nejsou přímo na trase, ale stojí za
+              návštěvu (ubytování, restaurace, ..).
+            </p>
+          </div>
+          <div class="version-card version-card--planned-before-1">
+            <h3>Verze 0.85 - Export vyfiltrovaných bodů do PDF</h3>
+            <p>Možnost exportovat filtrované body pro tisk nebo sdílení.</p>
+          </div>
+          <div class="version-card version-card--planned-before-1">
+            <h3>Verze 0.9 - Rozšíření mapy - pokročilá verze</h3>
+            <p>
+              Možnost přepínání mezi různými vrstvami mapy (občerstvení, ubytování, ..) a zobrazení
+              tras.
+            </p>
+          </div>
+          <div class="version-card version-card--planned-before-1">
+            <h3>Verze 0.95 - Přístupnost aplikace</h3>
+            <p>Vylepšení přístupnosti včetně pohybu klávesnicí a screen readerů.</p>
+          </div>
+          <div class="version-card version-card--planned-before-1">
+            <h3>Verze 1.00 - Dokončení a testování</h3>
+            <p>Dokončení všech plánovaných funkcí a jejich testování.</p>
+          </div>
+        </div>
+      </section>
 
-      <div class="version-card version-card--planned-after-1">
-        <h3>V případě zájmu rozšíření na další etapy</h3>
-        <p>Rádi bychom rozšířili aplikaci na další etapy trasy pokud o to bude zájem.</p>
-      </div>
-    </div>
-  </section>
+      <section class="section-planned-after-1">
+        <h2>Další plánované funkce po vydání 1.0</h2>
+        <div class="versions-grid">
+          <div class="version-card version-card--planned-after-1">
+            <h3>1.1 Personalizace preferencí</h3>
+            <p>Uložení nastavení jako směr cesty nebo režim aplikace.</p>
+          </div>
+
+          <div class="version-card version-card--planned-after-1">
+            <h3>1.2 Integrace s externími API</h3>
+            <p>
+              Integrace s externími API pro aktuální informace o počasí, dopravě a dalších službách.
+            </p>
+          </div>
+
+          <div class="version-card version-card--planned-after-1">
+            <h3>V případě zájmu rozšíření na další etapy</h3>
+            <p>Rádi bychom rozšířili aplikaci na další etapy trasy pokud o to bude zájem.</p>
+          </div>
+        </div>
+      </section>
+    </details>
+  </div>
 </BaseLayout>
 
 <style>
-  h2 {
-    margin-bottom: var(--space-md);
+  .feature-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: var(--space-md);
   }
 
-  .hero {
-    position: relative;
-    height: 30vh; /* Nižší než homepage */
+  .feature-card, .feedback, .project-history {
+    padding: var(--space-md);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .feature-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .feature-title {
     display: flex;
     align-items: center;
-    overflow: hidden;
+    gap: var(--space-sm);
   }
 
-  .hero-bg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-image: url("/images/hero.jpg");
-    background-size: cover;
-    background-position: center;
-  }
-
-  .hero-bg::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.55));
-  }
-
-  .hero-content {
-    position: relative;
-    z-index: 1;
-    text-align: center;
-    color: white;
-  }
-
-  .hero-content h1 {
-    margin-bottom: var(--space-sm);
-  }
-
-  .hero-content .subtitle {
-    margin-bottom: var(--space-md);
-    font-size: var(--font-size-lg);
-  }
-
-  .progress-container {
-    margin-bottom: var(--space-lg);
-  }
-
-  .progress-bar {
-    background: var(--color-border);
-    height: 10px;
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-  }
-
-  .progress {
-    background: var(--color-accent);
-    height: 100%;
-    transition: width 0.3s ease;
-  }
+  .feature-title h2 { margin: 0; }
+  .feature-card p { margin: var(--space-sm) 0 var(--space-md); }
+  .feature-card a { align-self: flex-start; margin-top: auto; font-weight: 600; }
+  .feedback p { margin: 0 0 var(--space-md); }
+  .project-history summary { cursor: pointer; font-weight: 600; }
+  .project-history section { margin-top: var(--space-lg); }
 
   .versions-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
     gap: var(--space-md);
   }
 

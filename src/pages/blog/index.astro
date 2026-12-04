@@ -1,29 +1,31 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
+import "../../styles/guide-copy.css";
 import { getPublishedPosts } from "../../lib/posts";
 
 const posts = await getPublishedPosts();
 ---
 
-<BaseLayout title="Články | NaStezce Českem">
-  <section class="container">
-    <div class="blog-intro">
+<BaseLayout title="Články | Na Stezce Českem">
+  <section class="container guide-copy">
+    <header class="guide-copy-heading">
       <h1>Články</h1>
 
-      <p>Tipy, návody a informace pro cestu Stezkou Českem.</p>
-    </div>
+      <p>Praktické tipy pro přechod Orlických hor a návody k používání průvodce.</p>
+    </header>
 
     <div class="blog-list">
       {
         posts.map((post) => (
           <a href={`/blog/${post.slug}`} class="blog-card">
-            {post.cover_image && <img src={post.cover_image} alt="" class="blog-card-image" />}
+            {post.cover_image && <img src={post.cover_image} alt="" class="blog-card-image" loading="lazy" decoding="async" />}
 
             <div class="blog-card-content">
               <h2>{post.title}</h2>
 
               {post.excerpt && <p>{post.excerpt}</p>}
+              <span class="blog-card-action" aria-hidden="true">Přečíst článek →</span>
             </div>
           </a>
         ))
@@ -33,54 +35,36 @@ const posts = await getPublishedPosts();
 </BaseLayout>
 
 <style>
-  .blog-intro {
-    margin-bottom: 2rem;
-  }
-
-  .blog-intro h1 {
-    margin-bottom: 0.5rem;
-  }
-
   .blog-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
+    display: grid;
+    gap: var(--space-sm);
   }
 
   .blog-card {
     display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    border-radius: 18px;
-    background: var(--color-surface);
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-md);
     border: 1px solid var(--color-border);
-    text-decoration: none;
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
     color: inherit;
-    transition:
-      transform 0.15s ease,
-      border-color 0.15s ease;
+    text-decoration: none;
   }
 
-  .blog-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--color-primary);
-  }
+  .blog-card:hover { border-color: var(--color-primary); }
 
   .blog-card-image {
-    width: 100%;
-    height: 220px;
+    width: clamp(64px, 18vw, 144px);
+    aspect-ratio: 4 / 3;
     object-fit: cover;
+    border-radius: var(--radius-sm);
   }
 
-  .blog-card-content {
-    padding: 1.2rem;
-  }
-
-  .blog-card-content h2 {
-    margin-bottom: 0.5rem;
-  }
-
-  .blog-card-content p {
-    color: var(--color-text-muted);
-  }
+  .blog-card-content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .blog-card-content h2 { margin: 0 0 var(--space-xs); }
+  .blog-card-content p { margin: 0 0 var(--space-sm); color: var(--color-text-muted); }
+  .blog-card-action { color: var(--color-primary); font-size: var(--font-size-sm); font-weight: 600; }
+  .blog-card:hover .blog-card-action { text-decoration: underline; }
 </style>

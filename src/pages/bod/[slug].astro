@@ -100,7 +100,7 @@ const location = locationPoints[0] ?? null;
 ---
 
 <BaseLayout title={`${location?.location_name || location?.point_name} | Orlické hory`}>
-  <PointDetailView points={locationPoints} noteHtmlByPointId={noteHtmlByPointId}>
+  <PointDetailView points={locationPoints} noteHtmlByPointId={noteHtmlByPointId} search={Astro.url.searchParams}>
     <DetailGallery slot="gallery" images={galleryImages} />
   </PointDetailView>
 </BaseLayout>

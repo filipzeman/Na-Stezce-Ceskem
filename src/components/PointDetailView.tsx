@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Icon from "./GuideIcon";
 import type { ItineraryPoint } from "../types/point";
-import { getDetailSections } from "../utils/itinerary";
+import { getDetailSections, getItineraryReturn } from "../utils/itinerary";
 import "../styles/point-detail-view.css";
 
 function DetailHeader({
@@ -103,14 +103,18 @@ export default function PointDetailView({
   points,
   gallery,
   noteHtmlByPointId,
+  search,
 }: {
   points: ItineraryPoint[];
   gallery?: ReactNode;
   noteHtmlByPointId?: Record<string, string>;
+  search: URLSearchParams;
 }) {
   const location = points[0];
+  const back = getItineraryReturn(search);
   return (
     <div className="container guide-detail">
+      <a className="detail-back" href={back.href}><span aria-hidden="true">←</span> {back.label}</a>
       {location && (
         <>
           <DetailHeader location={location} services={points} />
