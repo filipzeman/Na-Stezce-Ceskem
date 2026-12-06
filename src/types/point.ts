@@ -8,6 +8,7 @@ export interface Point {
   type:
     | AccomodationTypes
     | FoodTypes
+    | WaterTypes
     | NavigationTypes
     | TransportTypes
     | TuristicGoalTypes
@@ -42,7 +43,8 @@ export type ItineraryPoint = Pick<Point,
 
 export type PointCategory =
   | "ubytovani"
-  | "obcerstveni"
+  | "jidlo"
+  | "voda"
   | "navigace"
   | "doprava"
   | "turisticke_cile"
@@ -64,7 +66,8 @@ export type FoodTypes =
   | "vecerka"
   | "kavarna"
   | "pekarna"
-  | "zdroj_vody";
+  | "lesni_bar";
+export type WaterTypes = "pramen" | "potok" | "voda_ostatni";
 export type NavigationTypes =
   | "rozcestnik"
   | "milnik"

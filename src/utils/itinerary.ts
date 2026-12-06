@@ -1,11 +1,13 @@
 import type { ItineraryPoint } from "../types/point";
 import type { PointDetails } from "../types/pointDetails";
+import { normalizePointClassification } from "./pointClassification";
 import { groupPointsByLocation } from "./groupPoints";
 
 export const itineraryFilters = [
   { key: "vse", label: "Vše", icon: "LayoutGrid" },
   { key: "ubytovani", label: "Ubytování", icon: "Bed" },
-  { key: "obcerstveni", label: "Občerstvení", icon: "Utensils" },
+  { key: "jidlo", label: "Jídlo", icon: "Utensils" },
+  { key: "voda", label: "Voda", icon: "Droplets" },
   { key: "navigace", label: "Navigace", icon: "Signpost" },
   { key: "doprava", label: "Doprava", icon: "BusFront" },
   { key: "turisticke_cile", label: "Turistické cíle", icon: "MapPin" },
@@ -13,7 +15,10 @@ export const itineraryFilters = [
 ] as const;
 
 export function getItineraryReturn(search: URLSearchParams) {
-  const filter = itineraryFilters.find(({ key }) => key === search.get("filtr"));
+  const key = search.get("filtr");
+  const filter = key === "obcerstveni"
+    ? { key, label: "Občerstvení" }
+    : itineraryFilters.find((item) => item.key === key);
   const card = search.get("bod");
   if (!filter || !card || !/^bod-[\w-]+$/.test(card)) {
     return { href: "/itinerar", label: "Zpět na itinerář" };
@@ -26,7 +31,10 @@ export function getItineraryReturn(search: URLSearchParams) {
 }
 
 export function getItineraryPoints<T extends ItineraryPoint>(points: T[], filter: string | null) {
-  const sorted = [...points].sort((a, b) => a.km - b.km);
+  const sorted = points.map(normalizePointClassification).sort((a, b) => a.km - b.km);
+  if (filter === "obcerstveni") {
+    return sorted.filter(({ category }) => category === "jidlo" || category === "voda");
+  }
   if (filter && filter !== "vse") return sorted.filter((point) => point.category === filter);
   return groupPointsByLocation(sorted).sort((a, b) => a.km - b.km);
 }
@@ -48,7 +56,7 @@ export function getDetailServices<T extends ItineraryPoint>(
   return points.map((point) => {
     const details = readDetails(point.id);
     return {
-      ...point,
+      ...normalizePointClassification(point),
       phone: details?.phone ?? null,
       email: details?.email ?? null,
       website: details?.website ?? null,

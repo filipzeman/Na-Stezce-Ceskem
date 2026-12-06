@@ -13,3 +13,7 @@ export function getPointTypeIcons(point: ItineraryPoint): IconName[] {
 
   return icon ? [icon as IconName] : [];
 }
+
+export function getDistinctPointTypeIcons(points: ItineraryPoint[]): IconName[] {
+  return [...new Set(points.flatMap(getPointTypeIcons))];
+}

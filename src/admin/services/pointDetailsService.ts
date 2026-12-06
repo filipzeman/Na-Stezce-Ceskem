@@ -1,5 +1,6 @@
 import { getSupabase } from "../../lib/supabase";
 
+import { normalizePointClassification } from "../../utils/pointClassification";
 import type { Point } from "../../types/point";
 
 import type { PointDetails } from "../../types/pointDetails";
@@ -13,7 +14,7 @@ export async function getPoints() {
     throw error;
   }
 
-  return data as Point[];
+  return (data as Point[]).map(normalizePointClassification);
 }
 
 export async function getPointDetails(pointId: string) {

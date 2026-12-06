@@ -1,5 +1,6 @@
-﻿import { createHash } from "node:crypto";
+import { createHash } from "node:crypto";
 import { getSupabase } from "../../lib/supabase";
+import { normalizePointClassification } from "../../utils/pointClassification";
 import { getPointSlug } from "../../utils/getPointsSlug";
 import { renderMarkdown } from "../../lib/renderMarkdown";
 import type { OfflineGuidePayload } from "../../lib/offlineGuide";
@@ -21,7 +22,7 @@ async function exportGuide() {
     }
   }
 
-  const [points, details, detailOrder] = await Promise.all([
+  const [storedPoints, details, detailOrder] = await Promise.all([
     readPages<ItineraryPoint>("points",
       "id,km,category,type,latitude,longitude,location_id,location_name,point_name,navigation_color,phone,email,website,opening_info,note",
       "km"),
@@ -32,6 +33,7 @@ async function exportGuide() {
     readPages<Pick<ItineraryPoint, "id">>("points", "id"),
   ]);
 
+  const points = storedPoints.map(normalizePointClassification);
   const ids = new Set(points.map(({ id }) => id));
   const detailsByPointId = Object.fromEntries(
     details.filter(({ point_id }) => ids.has(point_id)).map((detail) => [detail.point_id, detail]),

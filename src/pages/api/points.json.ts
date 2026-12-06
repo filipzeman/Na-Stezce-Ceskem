@@ -1,6 +1,8 @@
 import { getSupabase
 } from "../../lib/supabase";
 
+import { normalizePointClassification } from "../../utils/pointClassification";
+
 export async function GET() {
   const supabase = getSupabase();
 
@@ -9,7 +11,7 @@ export async function GET() {
     .from("points")
     .select("*");
 
-  return new Response(JSON.stringify(data),
+  return new Response(JSON.stringify(data?.map(normalizePointClassification) ?? null),
   {
     headers: {
       "Content-Type": "application/json",

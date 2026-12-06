@@ -1,7 +1,8 @@
 ## Kategorie
 
 - Ubytování
-- Občerstvení
+- Jídlo
+- Voda
 - Navigace
 - Doprava
 - Zajímavá místa
@@ -18,13 +19,22 @@
 - Fotografie ??
 - Poznámka
 
-### Občerstvení
+### Jídlo
 
 - název - text
-- Typ - restaurace, bufet, obchod, večerka, kavárna, pekárna, zdroj vody
+- Typ - restaurace, bufet, obchod, večerka, kavárna, pekárna, lesní bar
 - Otevírací doba - text
 - Web - text
 - Poznámka
+
+### Voda
+
+- Pramen / studánka (`pramen`)
+- Potok (`potok`)
+- Ostatní (`voda_ostatni`), například pumpa nebo zdroj bez bližšího určení
+- Typ zdroje sám o sobě neurčuje, zda je voda pitná.
+
+Stávající odkaz `/itinerar?filtr=obcerstveni` zobrazuje Jídlo i Vodu.
 
 ### Navigace
 

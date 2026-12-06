@@ -17,6 +17,7 @@
   }
   .summary {
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
     margin-bottom: 8px;
   }
@@ -46,8 +47,19 @@
   }
 
   .title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
     font-weight: 600;
     margin-bottom: 4px;
+  }
+
+  .title .icon.site-icon {
+    flex-shrink: 0;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    color: var(--color-primary);
   }
 
   .info {
@@ -93,8 +105,8 @@
   min-height: 44px;
   font-weight: 600;
   text-underline-offset: 0.2em;
+}
 
-  span {
-    text-decoration: none;
-  }
+.detail-back > span {
+  text-decoration: none;
 }

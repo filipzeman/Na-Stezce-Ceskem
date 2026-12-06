@@ -3,7 +3,8 @@ import type { Point } from "../../types/point";
 export const categoryTypes: Record<Point["category"], Point["type"][]> = {
   ubytovani: ["hotel", "penzion", "turisticka_chata", "kemp", "nouzove_nocoviste", "trail_angel"],
 
-  obcerstveni: ["restaurace", "bufet", "obchod", "vecerka", "kavarna", "pekarna", "zdroj_vody"],
+  jidlo: ["restaurace", "bufet", "obchod", "vecerka", "kavarna", "pekarna", "lesni_bar"],
+  voda: ["pramen", "potok", "voda_ostatni"],
 
   navigace: [
     "rozcestnik",

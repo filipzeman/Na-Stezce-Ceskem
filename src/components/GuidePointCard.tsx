@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import Icon from "./GuideIcon";
 import type { ItineraryPoint } from "../types/point";
 import type { LocationGroup } from "../types/locationGroup";
-import { getPointCategoryIcons, getPointTypeIcons } from "../utils/iconMapping";
+import { getDistinctPointTypeIcons, getPointCategoryIcons, getPointTypeIcons } from "../utils/iconMapping";
 import { getPointSlug } from "../utils/getPointsSlug";
 
 function DetailedInfo({ point }: { point: ItineraryPoint }) {
@@ -74,7 +74,7 @@ export default function GuidePointCard({
   const icons = getPointCategoryIcons(pointAsPoint);
 
   const groupIcons = isGroup
-    ? Array.from(new Set(pointAsGroup.points.flatMap((p) => getPointTypeIcons(p))))
+    ? getDistinctPointTypeIcons(pointAsGroup.points)
     : [];
 
   if (!icons.length && !isGroup) {

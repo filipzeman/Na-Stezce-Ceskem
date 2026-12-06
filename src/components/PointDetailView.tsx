@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Icon from "./GuideIcon";
 import type { ItineraryPoint } from "../types/point";
 import { getDetailSections, getItineraryReturn } from "../utils/itinerary";
+import { getDistinctPointTypeIcons, getPointTypeIcons } from "../utils/iconMapping";
 import "../styles/point-detail-view.css";
 
 function DetailHeader({
@@ -11,7 +12,7 @@ function DetailHeader({
   location: ItineraryPoint;
   services: ItineraryPoint[];
 }) {
-  const has = (type: string) => services.some((service) => service.category === type);
+  const icons = getDistinctPointTypeIcons(services);
   const locationName = location.location_name || location.point_name;
   return (
     <header className="header guide-detail-header">
@@ -21,33 +22,11 @@ function DetailHeader({
         </h1>
       </div>
 
-      <div className="summary">
-        {has("ubytovani") && (
-          <div>
-            <Icon name="Bed" />
-          </div>
-        )}
-        {has("obcerstveni") && (
-          <div>
-            <Icon name="Utensils" />
-          </div>
-        )}
-        {has("doprava") && (
-          <div>
-            <Icon name="BusFront" />
-          </div>
-        )}
-        {has("turisticke_cile") && (
-          <div>
-            <Icon name="Mountain" />
-          </div>
-        )}
-        {has("ostatni") && (
-          <div>
-            <Icon name="Info" />
-          </div>
-        )}
-      </div>
+      {icons.length > 0 && (
+        <div className="summary" aria-hidden="true">
+          {icons.map((icon) => <Icon key={icon} name={icon} notInteractive />)}
+        </div>
+      )}
     </header>
   );
 }
@@ -66,7 +45,10 @@ function DetailSection({ title, children }: { title: string; children: ReactNode
 function ServiceCard({ service, noteHtml }: { service: ItineraryPoint; noteHtml?: string }) {
   return (
     <div className="card">
-      <div className="title">{service.point_name}</div>
+      <div className="title">
+        <Icon name={getPointTypeIcons(service)[0]} size={16} noBackground notInteractive />
+        {service.point_name}
+      </div>
 
       <div className="info">
         {service.phone && (

@@ -6,9 +6,15 @@ export const pointMetadata = {
       color: "#...",
     },
 
-    obcerstveni: {
-      label: "Občerstvení",
+    jidlo: {
+      label: "Jídlo",
       icon: "Utensils",
+      color: "#...",
+    },
+
+    voda: {
+      label: "Voda",
+      icon: "Droplets",
       color: "#...",
     },
 
@@ -76,49 +82,61 @@ export const pointMetadata = {
 
     restaurace: {
       label: "Restaurace",
-      category: "obcerstveni",
+      category: "jidlo",
       icon: "Utensils",
     },
 
     bufet: {
       label: "Bufet",
-      category: "obcerstveni",
+      category: "jidlo",
       icon: "Utensils",
     },
 
     obchod: {
       label: "Obchod",
-      category: "obcerstveni",
+      category: "jidlo",
       icon: "ShoppingBasket",
     },
 
     vecerka: {
       label: "Večerka",
-      category: "obcerstveni",
+      category: "jidlo",
       icon: "ShoppingBasket",
     },
 
     kavarna: {
       label: "Kavárna",
-      category: "obcerstveni",
+      category: "jidlo",
       icon: "Coffee",
     },
 
     pekarna: {
       label: "Pekárna",
-      category: "obcerstveni",
+      category: "jidlo",
       icon: "Croissant",
     },
 
-    zdroj_vody: {
-      label: "Zdroj vody",
-      category: "obcerstveni",
+    pramen: {
+      label: "Pramen / studánka",
+      category: "voda",
       icon: "Droplets",
+    },
+
+    potok: {
+      label: "Potok",
+      category: "voda",
+      icon: "Waves",
+    },
+
+    voda_ostatni: {
+      label: "Ostatní",
+      category: "voda",
+      icon: "Droplet",
     },
 
     lesni_bar: {
       label: "Lesní bar",
-      category: "obcerstveni",
+      category: "jidlo",
       icon: "Utensils",
     },
 

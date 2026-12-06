@@ -11,6 +11,7 @@ import {
   Clock,
   Coffee,
   Croissant,
+  Droplet,
   Droplets,
   EvCharger,
   Flag,
@@ -38,6 +39,7 @@ import {
   TrainFront,
   TreePine,
   Utensils,
+  Waves,
   type LucideIcon,
 } from "lucide-react";
 import "../styles/site-icon.css";
@@ -55,6 +57,7 @@ const icons: Partial<Record<string, LucideIcon>> = {
   Clock,
   Coffee,
   Croissant,
+  Droplet,
   Droplets,
   EvCharger,
   Flag,
@@ -82,6 +85,7 @@ const icons: Partial<Record<string, LucideIcon>> = {
   TrainFront,
   TreePine,
   Utensils,
+  Waves,
 };
 
 export default function GuideIcon({
